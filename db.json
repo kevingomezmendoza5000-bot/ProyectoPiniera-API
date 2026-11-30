@@ -1,0 +1,5 @@
+{
+  "fincas": [
+    { "id": 1, "nombre": "Finca de prueba", "codigo": "FIN-001", "estado": "activa" }
+  ]
+}
