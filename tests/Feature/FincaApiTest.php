@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\Finca;
 use App\Models\Lote;
 use App\Models\Seccion;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class FincaApiTest extends TestCase
@@ -13,6 +15,15 @@ class FincaApiTest extends TestCase
     use RefreshDatabase;
 
     private int $contador = 0;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Sanctum::actingAs(
+            User::factory()->create(['rol' => 'admin'])
+        );
+    }
 
     // ---------- Ayudas para crear datos de prueba ----------
 
