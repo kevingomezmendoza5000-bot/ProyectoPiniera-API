@@ -1,0 +1,29 @@
+meta {
+  name: Finca Store 422 codigo repetido
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/fincas
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Repetida",
+    "codigo": "{{fincaCodigo}}",
+    "ubicacion": "X",
+    "area_total_ha": 10
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.errors.codigo: isDefined
+}
+
+docs {
+  Usa el código de la finca creada en el request 01.
+}

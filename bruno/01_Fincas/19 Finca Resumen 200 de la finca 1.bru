@@ -1,0 +1,27 @@
+meta {
+  name: Finca Resumen 200 de la finca 1
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/api/fincas/1/resumen
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.cantidad_lotes: eq 2
+  res.body.data.cantidad_secciones: eq 5
+  res.body.data.secciones_en_produccion: eq 2
+  res.body.data.areas_ha.total_secciones: eq 90
+  res.body.data.areas_ha.sin_preparar: eq 28
+  res.body.data.areas_ha.preparada: eq 15
+  res.body.data.areas_ha.sembrada: eq 27
+  res.body.data.areas_ha.disponible: eq 20
+}
+
+docs {
+  Requiere los datos de los seeders. La suma de las cuatro áreas clasificadas es igual al área total de las secciones (28 + 15 + 27 + 20 = 90).
+}

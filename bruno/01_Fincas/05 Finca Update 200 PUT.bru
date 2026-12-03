@@ -1,0 +1,30 @@
+meta {
+  name: Finca Update 200 PUT
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/api/fincas/{{fincaId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Finca Bruno Actualizada",
+    "codigo": "{{fincaCodigo}}",
+    "ubicacion": "Sarapiquí, Heredia",
+    "area_total_ha": 75
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.nombre: eq Finca Bruno Actualizada
+  res.body.data.area_total_ha: eq 75
+}
+
+docs {
+  Se envía el mismo código de la finca: la regla de unicidad ignora el propio registro.
+}

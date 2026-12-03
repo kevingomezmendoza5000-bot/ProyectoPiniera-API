@@ -1,0 +1,20 @@
+meta {
+  name: Finca Index 200 lista
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/fincas
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Por defecto lista solo las fincas activas.
+}

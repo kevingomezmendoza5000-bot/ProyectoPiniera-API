@@ -1,0 +1,26 @@
+meta {
+  name: Finca Update 200 PATCH solo nombre
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/api/fincas/{{fincaId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Finca Bruno Parcial"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.nombre: eq Finca Bruno Parcial
+}
+
+docs {
+  PATCH acepta solo los campos enviados.
+}

@@ -1,0 +1,36 @@
+meta {
+  name: Finca Store 201 segunda (para desactivar)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/fincas
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Finca Para Desactivar",
+    "codigo": "{{fincaCodigo2}}",
+    "ubicacion": "Guápiles, Limón",
+    "area_total_ha": 25.5
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  bru.setVar("fincaCodigo2", "FIN-B" + Date.now());
+}
+
+script:post-response {
+  bru.setVar("finca2Id", res.body.data.id);
+}
+
+docs {
+  Segunda finca, que se usará en la prueba de eliminación lógica. Guarda su id en finca2Id.
+}

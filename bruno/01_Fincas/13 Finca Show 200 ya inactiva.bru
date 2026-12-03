@@ -1,0 +1,20 @@
+meta {
+  name: Finca Show 200 ya inactiva
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/fincas/{{finca2Id}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.estado: eq inactiva
+}
+
+docs {
+  Una finca desactivada se puede consultar por id: el registro sigue existiendo.
+}

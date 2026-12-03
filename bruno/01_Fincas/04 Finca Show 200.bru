@@ -1,0 +1,16 @@
+meta {
+  name: Finca Show 200
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/fincas/{{fincaId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}

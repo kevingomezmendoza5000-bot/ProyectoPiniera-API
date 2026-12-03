@@ -1,0 +1,20 @@
+meta {
+  name: Finca Destroy 200 eliminacion logica
+  type: http
+  seq: 12
+}
+
+delete {
+  url: {{baseUrl}}/api/fincas/{{finca2Id}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.message: isString
+}
+
+docs {
+  No borra la fila: cambia el estado de la finca a inactiva.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Finca Store 422 estado invalido
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/fincas
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Estado invalido",
+    "codigo": "FIN-EST",
+    "ubicacion": "X",
+    "area_total_ha": 10,
+    "estado": "cerrada"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.errors.estado: isDefined
+}
+
+docs {
+  El estado solo admite activa o inactiva.
+}

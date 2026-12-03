@@ -1,0 +1,16 @@
+meta {
+  name: Finca Index 422 estado invalido
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/fincas?estado=cualquiera
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 422
+  res.body.errors.estado: isDefined
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Finca Index 200 estado todas incluye la inactiva
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/fincas?estado=todas
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("con estado=todas aparece la finca inactiva", function () {
+    const ids = res.body.data.map((f) => f.id);
+    expect(ids).to.include(bru.getVar("finca2Id"));
+  });
+}

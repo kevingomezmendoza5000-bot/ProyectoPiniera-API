@@ -1,0 +1,25 @@
+meta {
+  name: Finca Store 422 area negativa
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/fincas
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nombre": "Area invalida",
+    "codigo": "FIN-NEG",
+    "ubicacion": "X",
+    "area_total_ha": -5
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.errors.area_total_ha: isDefined
+}

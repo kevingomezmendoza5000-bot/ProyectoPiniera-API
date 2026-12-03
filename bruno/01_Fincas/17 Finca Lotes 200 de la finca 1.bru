@@ -1,0 +1,26 @@
+meta {
+  name: Finca Lotes 200 de la finca 1
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/fincas/1/lotes
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+tests {
+  test("la finca 1 de los seeders tiene 2 lotes activos", function () {
+    expect(res.body.data).to.have.lengthOf(2);
+  });
+}
+
+docs {
+  Requiere los datos de los seeders (php artisan migrate:fresh --seed).
+}

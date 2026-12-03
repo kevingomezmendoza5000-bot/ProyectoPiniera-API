@@ -1,0 +1,15 @@
+meta {
+  name: Finca Lotes 404 finca no existe
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/api/fincas/999999/lotes
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}

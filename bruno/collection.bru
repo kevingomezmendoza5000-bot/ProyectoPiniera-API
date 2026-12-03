@@ -1,0 +1,20 @@
+headers {
+  Accept: application/json
+}
+
+auth {
+  mode: none
+}
+
+vars:pre-request {
+  baseUrl: http://127.0.0.1:8000
+}
+
+docs {
+  Colección de pruebas: API REST Piñera (Proyecto 01, ITI-621) - fincas, lotes, secciones, áreas y etapas productivas.
+  1) Prepara los datos y levanta el servidor:  php artisan migrate:fresh --seed && php artisan serve
+  2) Selecciona el ambiente "Local" (arriba a la derecha).
+  3) Ejecuta las carpetas EN ORDEN (clic derecho en la colección > Run). Cada carpeta usa los ids que guardó la anterior.
+  4) El nombre de cada request dice el código HTTP esperado.
+  5) Las pruebas de lotes y resumen usan los datos de los seeders (finca 1), por eso se parte de migrate:fresh --seed.
+}

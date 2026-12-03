@@ -1,0 +1,23 @@
+meta {
+  name: Finca Store 422 body vacio
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/fincas
+  body: json
+  auth: none
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 422
+  res.body.errors.nombre: isDefined
+  res.body.errors.codigo: isDefined
+  res.body.errors.ubicacion: isDefined
+  res.body.errors.area_total_ha: isDefined
+}

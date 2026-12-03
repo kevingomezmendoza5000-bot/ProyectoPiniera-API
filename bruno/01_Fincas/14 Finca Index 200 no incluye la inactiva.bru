@@ -1,0 +1,22 @@
+meta {
+  name: Finca Index 200 no incluye la inactiva
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/fincas
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("la finca inactiva no aparece en el listado por defecto", function () {
+    const ids = res.body.data.map((f) => f.id);
+    expect(ids).to.not.include(bru.getVar("finca2Id"));
+  });
+}

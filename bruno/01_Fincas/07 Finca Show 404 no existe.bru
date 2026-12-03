@@ -1,0 +1,16 @@
+meta {
+  name: Finca Show 404 no existe
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/fincas/999999
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+  res.body.message: eq Recurso no encontrado
+}
