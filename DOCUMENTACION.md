@@ -1,0 +1,250 @@
+# Documentación técnica - API Piñera
+
+Proyecto 01 de ITI-621 Tecnologías y Sistemas Web III. API REST para administrar la
+estructura organizacional y productiva de una empresa dedicada al cultivo de piña:
+
+```
+Finca -> Lote -> Sección -> Unidad productiva -> Etapa productiva (con historial)
+```
+
+## 1. Estado de implementación
+
+| Módulo | Estado |
+|---|---|
+| Modelo de datos (migraciones, modelos, seeders, diagrama ER) | Hecho |
+| RF-01 Gestión de fincas | Hecho |
+| Seguridad (tokens, roles, límite de solicitudes) | Pendiente (Fase 2) |
+| RF-02 Lotes y RF-03 Secciones | Pendiente |
+| RF-04 Áreas | Pendiente |
+| RF-05 Etapas productivas y RF-06 Reportes | Pendiente |
+
+## 2. Modelo de datos
+
+El diagrama entidad-relación está en `docs/diagrama-er.md` (Mermaid) y
+`docs/diagrama-er.png`.
+
+| Tabla | Campos | Restricciones |
+|---|---|---|
+| `users` | id, name, email, password, rol | `email` único. Rol por defecto `consulta` |
+| `fincas` | id, nombre, codigo, ubicacion, area_total_ha, estado, fecha_registro | `codigo` único. `estado` por defecto `activa` |
+| `lotes` | id, finca_id, codigo, nombre, area_total_ha, estado | FK a `fincas`. `codigo` único dentro de cada finca. `estado` por defecto `activo` |
+| `secciones` | id, lote_id, codigo, nombre, area_total_ha, estado_utilizacion, fecha_registro, area_sin_preparar_ha, area_preparada_ha, area_sembrada_ha, area_disponible_ha | FK a `lotes`. `codigo` único dentro de cada lote. Las áreas por defecto son 0 |
+| `etapas_productivas` | id, nombre | `nombre` único |
+| `unidades_productivas` | id, seccion_id, area_ha, fecha_siembra | FK a `secciones` |
+| `historial_etapas` | id, seccion_id, unidad_productiva_id, etapa_productiva_id, fecha_inicio, fecha_fin, observaciones, estado | FK a `secciones`, `unidades_productivas` y `etapas_productivas`. `fecha_fin` vacía = etapa actual |
+
+Las áreas son columnas `decimal(10,2)` y se expresan en hectáreas.
+
+El mecanismo de creación de la base de datos son las migraciones y los seeders:
+
+```bash
+php artisan migrate:fresh --seed
+```
+
+## 3. Formato general de la API
+
+- Prefijo: `/api`. Todas las respuestas son JSON, incluidos los errores.
+- Las respuestas de recursos vienen envueltas en `data`.
+- Los valores de área se devuelven como número y las fechas como `YYYY-MM-DD`.
+- Zona horaria de la aplicación: `America/Costa_Rica`.
+
+### Códigos HTTP
+
+| Código | Cuándo se usa |
+|---|---|
+| 200 | Consulta, actualización y eliminación lógica correctas |
+| 201 | Recurso creado |
+| 401 | Falta autenticación (Fase 2) |
+| 403 | Sin permisos para la acción (Fase 2) |
+| 404 | El recurso no existe: `{"message": "Recurso no encontrado"}` |
+| 422 | Datos inválidos: `{"message": "...", "errors": {"campo": ["..."]}}` |
+| 429 | Límite de solicitudes excedido (Fase 2) |
+
+## 4. Endpoints implementados: fincas (RF-01)
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/fincas` | Lista las fincas. Por defecto solo las activas |
+| POST | `/api/fincas` | Registra una finca |
+| GET | `/api/fincas/{id}` | Consulta una finca (también si está inactiva) |
+| PUT / PATCH | `/api/fincas/{id}` | Actualiza una finca |
+| DELETE | `/api/fincas/{id}` | Eliminación lógica: la deja `inactiva` |
+| GET | `/api/fincas/{id}/lotes` | Lista los lotes de la finca. Por defecto solo los activos |
+| GET | `/api/fincas/{id}/resumen` | Resumen productivo de la finca |
+
+### GET /api/fincas
+
+Parámetro opcional `estado`: `activa` (por defecto), `inactiva` o `todas`. Cualquier otro
+valor responde 422.
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "nombre": "Finca El Pinar",
+      "codigo": "FIN-001",
+      "ubicacion": "Pital, San Carlos, Alajuela",
+      "area_total_ha": 120,
+      "estado": "activa",
+      "fecha_registro": "2026-01-15"
+    }
+  ]
+}
+```
+
+### POST /api/fincas
+
+| Campo | Regla |
+|---|---|
+| `nombre` | Obligatorio, texto, máximo 255 |
+| `codigo` | Obligatorio, texto, máximo 50, único |
+| `ubicacion` | Obligatorio, texto, máximo 255 |
+| `area_total_ha` | Obligatorio, numérico, mayor que 0 |
+| `estado` | Opcional: `activa` o `inactiva`. Por defecto `activa` |
+| `fecha_registro` | Opcional, fecha. Por defecto la fecha de hoy |
+
+Solicitud:
+
+```json
+{
+  "nombre": "Finca Prueba",
+  "codigo": "FIN-003",
+  "ubicacion": "Sarapiquí, Heredia",
+  "area_total_ha": 60
+}
+```
+
+Respuesta `201`:
+
+```json
+{
+  "data": {
+    "id": 3,
+    "nombre": "Finca Prueba",
+    "codigo": "FIN-003",
+    "ubicacion": "Sarapiquí, Heredia",
+    "area_total_ha": 60,
+    "estado": "activa",
+    "fecha_registro": "2026-12-02"
+  }
+}
+```
+
+Respuesta `422` (ejemplo, código repetido):
+
+```json
+{
+  "message": "The codigo has already been taken.",
+  "errors": { "codigo": ["The codigo has already been taken."] }
+}
+```
+
+### PUT / PATCH /api/fincas/{id}
+
+Usa las mismas reglas que el registro, pero todos los campos son opcionales
+(`PATCH` actualiza solo los campos enviados). El `codigo` debe seguir siendo único,
+ignorando la propia finca. Responde `200` con la finca actualizada.
+
+### DELETE /api/fincas/{id}
+
+Eliminación lógica: no borra la fila, cambia el `estado` a `inactiva`. Responde `200`:
+
+```json
+{ "message": "Finca desactivada correctamente (eliminación lógica)" }
+```
+
+### GET /api/fincas/{id}/lotes
+
+Parámetro opcional `estado`: `activo` (por defecto), `inactivo` o `todos`.
+
+```json
+{
+  "data": [
+    { "id": 1, "finca_id": 1, "codigo": "L-01", "nombre": "Lote Norte", "area_total_ha": 50, "estado": "activo" },
+    { "id": 2, "finca_id": 1, "codigo": "L-02", "nombre": "Lote Sur", "area_total_ha": 40, "estado": "activo" }
+  ]
+}
+```
+
+### GET /api/fincas/{id}/resumen
+
+Versión inicial del resumen productivo. Considera solo los lotes activos y las secciones
+cuyo estado de utilización no es `inactiva`.
+
+```json
+{
+  "data": {
+    "finca": { "id": 1, "nombre": "Finca El Pinar", "codigo": "FIN-001", "...": "..." },
+    "cantidad_lotes": 2,
+    "cantidad_secciones": 5,
+    "secciones_en_produccion": 2,
+    "areas_ha": {
+      "total_secciones": 90,
+      "sin_preparar": 28,
+      "preparada": 15,
+      "sembrada": 27,
+      "disponible": 20
+    }
+  }
+}
+```
+
+`secciones_en_produccion` cuenta las secciones con área sembrada mayor que 0.
+
+## 5. Endpoints del enunciado pendientes
+
+| Método | Endpoint | Módulo |
+|---|---|---|
+| POST | `/api/fincas/{id}/lotes` | RF-02 |
+| GET | `/api/lotes/{id}/secciones` | RF-02 |
+| POST | `/api/secciones` | RF-03 |
+| PATCH | `/api/secciones/{id}/areas` | RF-04 |
+| GET | `/api/secciones/{id}/areas` | RF-04 |
+| POST | `/api/etapas-productivas` | RF-05 |
+| POST | `/api/unidades-productivas` | RF-05 |
+| PATCH | `/api/unidades-productivas/{id}/etapa` | RF-05 |
+| GET | `/api/unidades-productivas/{id}/historial` | RF-05 |
+| GET | `/api/reportes/areas-por-finca` | RF-06 |
+| GET | `/api/reportes/produccion-por-etapa` | RF-06 |
+
+## 6. Decisiones de diseño y reglas de negocio
+
+1. **Tecnología.** El enunciado menciona JSON Server en "Endpoints esperados". Se
+   aclaró con el profesor que la API se desarrolla con Laravel, por lo que se usa
+   Laravel con SQLite y Sanctum, manteniendo las rutas del enunciado.
+2. **Eliminación lógica con el campo `estado`.** El enunciado ya define un estado en
+   finca, lote y sección, y pide eliminarlos lógicamente. `DELETE` cambia el estado a
+   inactivo y no borra la fila. Los listados muestran por defecto solo los registros
+   activos y la finca inactiva se puede consultar por id. En secciones, "inactiva" es
+   un valor de `estado_utilizacion`.
+3. **Áreas de la sección.** Se guardan cuatro columnas: sin preparar, preparada,
+   sembrada y disponible sin preparación ni siembra. La regla es que su suma no puede
+   superar el área total de la sección (422). El enunciado describe "sin preparar" y
+   "disponible" de forma muy parecida; con cuatro columnas el modelo funciona con
+   cualquier interpretación.
+4. **Etapas y unidades productivas.** Las etapas se asocian a la unidad productiva,
+   que es una subdivisión sembrada de una sección. Así una sección puede tener
+   superficies sembradas en fechas distintas. El historial guarda también la sección,
+   porque el enunciado la incluye entre los datos mínimos del registro. La etapa
+   actual de una unidad es la fila del historial sin `fecha_fin`. Una sección sin área
+   sembrada no se considera en producción.
+5. **Códigos únicos.** El código de finca es único en el sistema, el de lote es único
+   dentro de su finca y el de sección dentro de su lote. El nombre de la etapa es
+   único.
+6. **Sin `created_at` ni `updated_at`.** El enunciado no los pide. La fecha de
+   registro existe solo en finca y sección, como indica el enunciado.
+7. **Usuarios.** La tabla `users` no se relaciona con las demás: sirve para la
+   autenticación y para los permisos por rol (`admin`, `operador`, `consulta`). Los
+   roles se definen en la Fase 2.
+8. **Resumen de finca.** Cuenta solo lotes activos y secciones no inactivas.
+9. **Zona horaria.** `America/Costa_Rica`, para que la fecha de registro por defecto
+   sea la del día local.
+
+## 7. Pruebas
+
+- **Bruno (`bruno/`).** 20 solicitudes sobre fincas, con aserciones del código HTTP y
+  del cuerpo. Resultado: 20 de 20 correctas.
+- **Pruebas automáticas (`tests/Feature/FincaApiTest.php`).** 20 pruebas sobre el
+  CRUD de fincas, la eliminación lógica, los lotes y el resumen. Resultado:
+  20 aprobadas.
