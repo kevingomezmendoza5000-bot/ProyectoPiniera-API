@@ -13,7 +13,7 @@ Finca -> Lote -> Sección -> Unidad productiva -> Etapa productiva (con historia
 |---|---|
 | Modelo de datos (migraciones, modelos, seeders, diagrama ER) | Hecho |
 | RF-01 Gestión de fincas | Hecho |
-| Seguridad (tokens, roles, límite de solicitudes) | Pendiente (Fase 2) |
+| Seguridad (tokens, roles, límite de solicitudes) | Hecho (Fase 2) |
 | RF-02 Lotes y RF-03 Secciones | Pendiente |
 | RF-04 Áreas | Pendiente |
 | RF-05 Etapas productivas y RF-06 Reportes | Pendiente |
@@ -54,11 +54,11 @@ php artisan migrate:fresh --seed
 |---|---|
 | 200 | Consulta, actualización y eliminación lógica correctas |
 | 201 | Recurso creado |
-| 401 | Falta autenticación (Fase 2) |
-| 403 | Sin permisos para la acción (Fase 2) |
+| 401 | Credenciales inválidas, token ausente, inválido o revocado |
+| 403 | Sin permisos para la acción |
 | 404 | El recurso no existe: `{"message": "Recurso no encontrado"}` |
 | 422 | Datos inválidos: `{"message": "...", "errors": {"campo": ["..."]}}` |
-| 429 | Límite de solicitudes excedido (Fase 2) |
+| 429 | Límite de solicitudes excedido |
 
 ## 4. Endpoints implementados: fincas (RF-01)
 
@@ -248,3 +248,201 @@ cuyo estado de utilización no es `inactiva`.
 - **Pruebas automáticas (`tests/Feature/FincaApiTest.php`).** 20 pruebas sobre el
   CRUD de fincas, la eliminación lógica, los lotes y el resumen. Resultado:
   20 aprobadas.
+
+
+## 8. Seguridad de la API (Fase 2)
+
+### 8.1. Autenticación mediante Laravel Sanctum
+
+La API utiliza Laravel Sanctum para autenticar usuarios mediante
+tokens de acceso personal.
+
+El modelo User incorpora el trait HasApiTokens para generar y
+administrar los tokens almacenados en personal_access_tokens.
+
+Las rutas protegidas requieren un Bearer Token válido.
+
+### 8.2. Endpoints de autenticación
+
+| Método | Endpoint | Autenticación | Descripción |
+|---|---|---|---|
+| POST | `/api/login` | Pública | Genera un token de acceso |
+| POST | `/api/logout` | Bearer Token | Revoca el token utilizado |
+| GET | `/api/me` | Bearer Token | Devuelve el usuario autenticado |
+| GET | `/api/user` | Bearer Token | Devuelve el usuario autenticado |
+
+### 8.3. Inicio de sesión
+
+Solicitud POST `/api/login`:
+
+```json
+{
+  "email": "admin@pinera.test",
+  "password": "password123"
+}
+```
+
+Respuesta HTTP 200 (ejemplo):
+
+```json
+{
+  "data": {
+    "token": "TOKEN_GENERADO",
+    "user": {
+      "id": 1,
+      "name": "Administrador",
+      "email": "admin@pinera.test",
+      "rol": "admin"
+    }
+  }
+}
+```
+
+El token debe enviarse en las solicitudes protegidas:
+
+```http
+Authorization: Bearer TOKEN_GENERADO
+Accept: application/json
+```
+
+Las credenciales incorrectas devuelven HTTP 401.
+Los campos obligatorios ausentes o inválidos devuelven HTTP 422.
+
+### 8.4. Autorización basada en roles (RBAC)
+
+Se implementó el middleware VerificarRol, registrado con el alias
+rol en bootstrap/app.php.
+
+Matriz de permisos para los recursos de fincas:
+
+| Método HTTP | Admin | Operador | Consulta |
+|---|---|---|---|
+| GET | Permitido | Permitido | Permitido |
+| POST | Permitido | Permitido | Denegado |
+| PUT | Permitido | Permitido | Denegado |
+| PATCH | Permitido | Permitido | Denegado |
+| DELETE | Permitido | Denegado | Denegado |
+
+Los usuarios autenticados sin permisos reciben HTTP 403.
+
+```json
+{
+  "message": "No tiene permisos para realizar esta acción"
+}
+```
+
+Los tres roles pueden consultar su usuario autenticado y cerrar sesión.
+
+### 8.5. Protección de rutas
+
+Las rutas protegidas utilizan los siguientes middleware:
+
+- `auth:sanctum`: autenticación mediante tokens.
+- `throttle:api`: límite de solicitudes.
+- `rol:admin,operador`: creación y actualización de fincas.
+- `rol:admin`: eliminación lógica de fincas.
+
+Las consultas requieren autenticación y están disponibles para
+los tres roles.
+
+### 8.6. Rate Limiting
+
+Los límites se configuran en app/Providers/AppServiceProvider.php.
+
+| Tipo | Límite | Identificación |
+|---|---|---|
+| Login | 5 solicitudes por minuto | Dirección IP |
+| API protegida | 60 solicitudes por minuto | Usuario o IP como alternativa |
+
+Al superar estos límites, la API devuelve HTTP 429.
+
+Ambos límites fueron comprobados mediante pruebas automatizadas.
+
+### 8.7. Cierre de sesión
+
+El endpoint POST `/api/logout` revoca el token utilizado en la solicitud.
+
+Respuesta HTTP 200:
+
+```json
+{
+  "message": "Sesión cerrada correctamente"
+}
+```
+
+Las solicitudes posteriores que utilicen el token revocado
+reciben HTTP 401.
+
+### 8.8. Usuarios de prueba
+
+| Usuario | Correo | Rol |
+|---|---|---|
+| Administrador | admin@pinera.test | admin |
+| Operador | operador@pinera.test | operador |
+| Consulta | consulta@pinera.test | consulta |
+
+Contraseña de prueba: `password123`.
+
+Estas credenciales son exclusivamente para desarrollo y pruebas
+locales. No deben utilizarse en producción.
+
+### 8.9. Archivos principales de seguridad
+
+| Archivo | Responsabilidad |
+|---|---|
+| `app/Models/User.php` | Integración de Sanctum |
+| `app/Http/Controllers/Api/AuthController.php` | Login, logout y usuario autenticado |
+| `app/Http/Middleware/VerificarRol.php` | Validación de permisos |
+| `app/Providers/AppServiceProvider.php` | Rate Limiting |
+| `bootstrap/app.php` | Registro del middleware |
+| `routes/api.php` | Protección de rutas |
+| `tests/Feature/SeguridadApiTest.php` | Pruebas de seguridad |
+| `tests/Feature/FincaApiTest.php` | Pruebas de fincas autenticadas |
+| `bruno/00_Auth/` | Solicitudes de autenticación |
+| `bruno/collection.bru` | Configuración del Bearer Token |
+
+### 8.10. Resultados de las pruebas
+
+| Tipo de prueba | Aprobadas | Fallidas |
+|---|---:|---:|
+| Laravel - Ejemplos | 2 | 0 |
+| Laravel - Fincas | 20 | 0 |
+| Laravel - Seguridad | 13 | 0 |
+| Bruno - Autenticación | 12 | 0 |
+| Bruno - Fincas | 20 | 0 |
+
+Resultados generales:
+
+- Laravel: 35 pruebas aprobadas y 168 aserciones.
+- Seguridad: 13 pruebas aprobadas y 94 aserciones.
+- Bruno: 32 de 32 solicitudes correctas.
+
+Ejecutar todas las pruebas automatizadas:
+
+```bash
+php artisan test
+```
+
+Ejecutar únicamente las pruebas de seguridad:
+
+```bash
+php artisan test --filter=SeguridadApiTest
+```
+
+### 8.11. Ejecución de pruebas en Bruno
+
+1. Preparar la base de datos local con `php artisan migrate:fresh --seed`.
+   Este comando elimina y reconstruye las tablas existentes.
+2. Iniciar el servidor con `php artisan serve`.
+3. Abrir la colección bruno.
+4. Seleccionar el ambiente Local.
+5. Ejecutar primero la carpeta 00_Auth.
+6. Ejecutar posteriormente la carpeta 01_Fincas.
+
+Las solicitudes de fincas heredan el Bearer Token de la colección.
+
+El token del administrador se conserva para las pruebas de fincas.
+La revocación se comprueba con el token del usuario consulta.
+
+Al repetir las pruebas de autenticación debe respetarse el límite
+de cinco solicitudes de login por minuto.
