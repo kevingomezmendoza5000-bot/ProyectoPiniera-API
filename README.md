@@ -7,9 +7,9 @@ de una empresa productora de piña. Desarrollada con Laravel, SQLite y Sanctum.
 
 - Kevin Gomez
 - Samuel Aguilar
-- Trilcen
-- Dario
-- Jonathan
+- Trilce Pérez
+- Darío Fernández
+- Jonathan Hurtado
 
 ## Tecnologías
 
