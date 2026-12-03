@@ -1,0 +1,32 @@
+meta {
+  name: Login Admin 200
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "admin@pinera.test",
+    "password": "password123"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.user.rol: eq admin
+}
+
+script:post-response {
+  bru.setVar("token", res.body.data.token);
+  bru.setVar("tokenAdmin", res.body.data.token);
+}
+
+docs {
+  Autentica al administrador y guarda el token para acceder a las rutas protegidas.
+}

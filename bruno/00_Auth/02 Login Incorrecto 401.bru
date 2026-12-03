@@ -1,0 +1,22 @@
+meta {
+  name: Login Incorrecto 401
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "admin@pinera.test",
+    "password": "incorrecta"
+  }
+}
+
+assert {
+  res.status: eq 401
+}
