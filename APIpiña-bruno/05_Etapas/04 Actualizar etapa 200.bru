@@ -1,0 +1,21 @@
+meta {
+  name: Actualizar etapa 200
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/etapas-productivas/{{etapaFinal}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "nombre": "Etapa final revisada Bruno {{corrida}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

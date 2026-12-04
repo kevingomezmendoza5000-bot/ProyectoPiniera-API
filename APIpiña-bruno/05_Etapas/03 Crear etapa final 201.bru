@@ -1,0 +1,25 @@
+meta {
+  name: Crear etapa final 201
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/etapas-productivas
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "nombre": "Etapa final Bruno {{corrida}}"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("etapaFinal", res.body.data.id);
+}

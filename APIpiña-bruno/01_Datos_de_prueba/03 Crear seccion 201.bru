@@ -1,0 +1,28 @@
+meta {
+  name: Crear seccion 201
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/secciones
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "lote_id": {{loteId}},
+    "nombre": "Sección Bruno F5",
+    "codigo": "SEC-F5-{{corrida}}",
+    "area_total_ha": 10
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("seccionId", res.body.data.id);
+}

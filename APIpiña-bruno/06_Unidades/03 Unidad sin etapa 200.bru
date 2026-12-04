@@ -1,0 +1,21 @@
+meta {
+  name: Unidad sin etapa 200
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/unidades-productivas/{{unidadId}}/etapa-actual
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("La unidad recién creada tiene data nula", function () {
+    expect(res.body.data).to.equal(null);
+  });
+}

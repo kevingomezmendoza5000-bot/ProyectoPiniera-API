@@ -1,0 +1,24 @@
+meta {
+  name: Cambiar etapa 200
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/api/unidades-productivas/{{unidadId}}/etapa
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "etapa_productiva_id": {{etapaFinal}},
+    "fecha_inicio": "2026-03-01",
+    "observaciones": "Avance verificado en Bruno"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.estado: eq activo
+}

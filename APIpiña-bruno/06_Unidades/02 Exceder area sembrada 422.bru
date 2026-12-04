@@ -1,0 +1,23 @@
+meta {
+  name: Exceder area sembrada 422
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/unidades-productivas
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "seccion_id": {{seccionId}},
+    "area_ha": 3,
+    "fecha_siembra": "2026-01-15"
+  }
+}
+
+assert {
+  res.status: eq 422
+}

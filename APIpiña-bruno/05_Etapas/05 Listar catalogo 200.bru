@@ -1,0 +1,22 @@
+meta {
+  name: Listar catalogo 200
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/etapas-productivas
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("El catálogo incluye la etapa actualizada", function () {
+    const etapa = res.body.data.find(item => item.id === Number(bru.getVar("etapaFinal")));
+    expect(etapa.nombre).to.equal("Etapa final revisada Bruno " + bru.getVar("corrida"));
+  });
+}

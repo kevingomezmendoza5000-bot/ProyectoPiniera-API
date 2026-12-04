@@ -1,0 +1,21 @@
+meta {
+  name: Secciones por etapa 200
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/etapas-productivas/{{etapaFinal}}/secciones
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("La etapa final incluye la sección de esta ejecución", function () {
+    expect(res.body.data.map(item => item.id)).to.deep.equal([Number(bru.getVar("seccionId"))]);
+  });
+}

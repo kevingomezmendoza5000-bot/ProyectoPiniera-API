@@ -1,0 +1,27 @@
+meta {
+  name: Crear lote 201
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/fincas/{{fincaId}}/lotes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "nombre": "Lote Bruno F5",
+    "codigo": "LOT-F5-{{corrida}}",
+    "area_total_ha": 50
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("loteId", res.body.data.id);
+}

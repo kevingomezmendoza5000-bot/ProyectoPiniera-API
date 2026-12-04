@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -35,6 +37,15 @@ class Seccion extends Model
             'area_sembrada_ha' => 'decimal:2',
             'area_disponible_ha' => 'decimal:2',
         ];
+    }
+
+    #[Scope]
+    protected function enProduccion(Builder $query): void
+    {
+        $query->where('estado_utilizacion', '!=', 'inactiva')
+            ->where('area_sembrada_ha', '>', 0)
+            ->whereHas('lote', fn (Builder $lote) => $lote->where('estado', 'activo'))
+            ->whereHas('lote.finca', fn (Builder $finca) => $finca->where('estado', 'activa'));
     }
 
     public function lote(): BelongsTo

@@ -1,0 +1,22 @@
+meta {
+  name: Rechazar fecha anterior 422
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/api/unidades-productivas/{{unidadId}}/etapa
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "etapa_productiva_id": {{etapaFinal}},
+    "fecha_inicio": "2026-01-20"
+  }
+}
+
+assert {
+  res.status: eq 422
+}

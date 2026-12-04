@@ -1,0 +1,21 @@
+meta {
+  name: Nombre duplicado 422
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/etapas-productivas
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "nombre": "Etapa inicial Bruno {{corrida}}"
+  }
+}
+
+assert {
+  res.status: eq 422
+}

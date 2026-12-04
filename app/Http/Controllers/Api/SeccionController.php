@@ -8,6 +8,7 @@ use App\Models\Lote;
 use App\Models\Seccion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -149,51 +150,63 @@ class SeccionController extends Controller
             'area_disponible_ha' => ['sometimes', 'required', 'numeric', 'min:0', 'max:99999999.99'],
         ]);
 
-        // No modificar las áreas de una sección inactiva
-        if ($seccion->estado_utilizacion === 'inactiva') {
-            throw ValidationException::withMessages([
-                'seccion' => ['No se pueden actualizar las áreas de una sección inactiva'],
-            ]);
-        }
+        return DB::transaction(function () use ($datos, $seccion) {
+            $seccion = Seccion::query()->lockForUpdate()->findOrFail($seccion->id);
 
-        $campos = [
-            'area_sin_preparar_ha',
-            'area_preparada_ha',
-            'area_sembrada_ha',
-            'area_disponible_ha',
-        ];
+            // No modificar las áreas de una sección inactiva
+            if ($seccion->estado_utilizacion === 'inactiva') {
+                throw ValidationException::withMessages([
+                    'seccion' => ['No se pueden actualizar las áreas de una sección inactiva'],
+                ]);
+            }
 
-        $areas = [];
+            $campos = [
+                'area_sin_preparar_ha',
+                'area_preparada_ha',
+                'area_sembrada_ha',
+                'area_disponible_ha',
+            ];
 
-        // Combinar los valores enviados con los valores actuales
-        foreach ($campos as $campo) {
-            $areas[$campo] = round(
-                (float) ($datos[$campo] ?? $seccion->$campo),
-                2
-            );
-        }
+            $areas = [];
 
-        // Validar que la suma no supere el área total
-        $suma = round(array_sum($areas), 2);
+            // Combinar los valores enviados con los valores actuales
+            foreach ($campos as $campo) {
+                $areas[$campo] = round(
+                    (float) ($datos[$campo] ?? $seccion->$campo),
+                    2
+                );
+            }
 
-        if ($suma > round((float) $seccion->area_total_ha, 2)) {
-            throw ValidationException::withMessages([
-                'areas' => [
-                    'La suma de las áreas clasificadas no puede superar el área total de la sección',
-                ],
-            ]);
-        }
+            // Validar que la suma no supere el área total
+            $suma = round(array_sum($areas), 2);
 
-        // Actualizar automáticamente el estado de utilización
-        $areas['estado_utilizacion'] = match (true) {
-            $areas['area_sembrada_ha'] > 0 => 'en_produccion',
-            $areas['area_preparada_ha'] > 0 => 'en_preparacion',
-            default => 'sin_utilizar',
-        };
+            if ($suma > round((float) $seccion->area_total_ha, 2)) {
+                throw ValidationException::withMessages([
+                    'areas' => [
+                        'La suma de las áreas clasificadas no puede superar el área total de la sección',
+                    ],
+                ]);
+            }
 
-        $seccion->update($areas);
+            $areaAsignada = round((float) $seccion->unidadesProductivas()->sum('area_ha'), 2);
 
-        return $this->areas($seccion->refresh());
+            if ($areas['area_sembrada_ha'] < $areaAsignada) {
+                throw ValidationException::withMessages([
+                    'area_sembrada_ha' => ['El área sembrada no puede ser menor al área asignada a las unidades productivas'],
+                ]);
+            }
+
+            // Actualizar automáticamente el estado de utilización
+            $areas['estado_utilizacion'] = match (true) {
+                $areas['area_sembrada_ha'] > 0 => 'en_produccion',
+                $areas['area_preparada_ha'] > 0 => 'en_preparacion',
+                default => 'sin_utilizar',
+            };
+
+            $seccion->update($areas);
+
+            return $this->areas($seccion->refresh());
+        }, 3);
     }
 
     // DELETE /api/secciones/{seccion} (eliminación lógica)

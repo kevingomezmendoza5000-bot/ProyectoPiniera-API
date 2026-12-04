@@ -1,0 +1,21 @@
+meta {
+  name: Reducir area por debajo de unidad 422
+  type: http
+  seq: 12
+}
+
+patch {
+  url: {{baseUrl}}/api/secciones/{{seccionId}}/areas
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "area_sembrada_ha": 2
+  }
+}
+
+assert {
+  res.status: eq 422
+}

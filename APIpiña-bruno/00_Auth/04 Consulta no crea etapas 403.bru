@@ -1,0 +1,21 @@
+meta {
+  name: Consulta no crea etapas 403
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/etapas-productivas
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "nombre": "Etapa denegada"
+  }
+}
+
+assert {
+  res.status: eq 403
+}

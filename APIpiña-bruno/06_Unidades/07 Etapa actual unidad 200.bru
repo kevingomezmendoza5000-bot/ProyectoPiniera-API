@@ -1,0 +1,22 @@
+meta {
+  name: Etapa actual unidad 200
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/unidades-productivas/{{unidadId}}/etapa-actual
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("La unidad está en la etapa final", function () {
+    expect(res.body.data.etapa_productiva_id).to.equal(Number(bru.getVar("etapaFinal")));
+    expect(res.body.data.fecha_fin).to.equal(null);
+  });
+}

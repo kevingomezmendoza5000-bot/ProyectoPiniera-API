@@ -1,0 +1,26 @@
+meta {
+  name: Areas por finca 200
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/reportes/areas-por-finca
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("La finca, el lote y la sección conservan las cinco hectáreas sembradas", function () {
+    const finca = res.body.data.fincas.find(item => item.id === Number(bru.getVar("fincaId")));
+    const lote = finca.lotes.find(item => item.id === Number(bru.getVar("loteId")));
+    const seccion = lote.secciones.find(item => item.id === Number(bru.getVar("seccionId")));
+    expect(finca.areas.sembrada).to.equal(5);
+    expect(lote.areas.sembrada).to.equal(5);
+    expect(seccion.areas.sembrada).to.equal(5);
+  });
+}

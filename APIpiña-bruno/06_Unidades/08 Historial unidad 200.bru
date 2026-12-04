@@ -1,0 +1,26 @@
+meta {
+  name: Historial unidad 200
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/unidades-productivas/{{unidadId}}/historial
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("El historial conserva una sola etapa vigente", function () {
+    const historial = res.body.data;
+    expect(historial).to.have.lengthOf(2);
+    expect(historial[0].estado).to.equal("finalizado");
+    expect(historial[0].fecha_fin).to.equal("2026-03-01");
+    expect(historial[1].estado).to.equal("activo");
+    expect(historial[1].fecha_fin).to.equal(null);
+  });
+}

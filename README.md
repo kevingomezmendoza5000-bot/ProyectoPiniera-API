@@ -30,8 +30,8 @@ de una empresa productora de piña. Desarrollada con Laravel, SQLite y Sanctum.
 | RF-02 Gestión de lotes | Implementado |
 | RF-03 Gestión de secciones | Implementado |
 | RF-04 Gestión de áreas | Implementado |
-| RF-05 Etapas productivas | Pendiente |
-| RF-06 Reportes | Pendiente |
+| RF-05 Etapas productivas | Implementado |
+| RF-06 Reportes | Implementado |
 
 ## Cómo ejecutar el proyecto
 
@@ -44,14 +44,16 @@ cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
 
-# Crea las tablas y carga los datos de ejemplo
-php artisan migrate:fresh --seed
+# Crea las tablas y carga los datos de ejemplo en una base nueva
+php artisan migrate --seed
 
 # Levanta el servidor en http://127.0.0.1:8000
 php artisan serve
 ```
 
-Cada vez que se quiera volver a los datos de ejemplo originales se repite:
+Si ya tienes datos locales, aplica las migraciones pendientes con `php artisan migrate`.
+
+Para reconstruir una base de pruebas con los datos de ejemplo, ejecuta:
 
 ```bash
 php artisan migrate:fresh --seed
@@ -175,6 +177,10 @@ y el orden detallado de ejecución de las fases anteriores.
 
 Resultado de las pruebas de RF-04: 9 de 9 solicitudes correctas.
 
+### Pruebas de RF-05 y RF-06 en Bruno
+
+Abre `APIpiña-bruno/`, selecciona el entorno `Local` y ejecuta las 28 solicitudes en el orden de la colección. Incluye autenticación, preparación de datos, etapas, unidades, historial y reportes. Consulta la sección 11 del documento técnico para ver los resultados esperados.
+
 ### Pruebas automáticas
 
 Usan una base de datos en memoria, por lo que no modifican
@@ -207,7 +213,8 @@ y resúmenes productivos.
 | `database/seeders/` | Datos de ejemplo |
 | `routes/api.php` | Rutas de la API |
 | `docs/` | Diagrama entidad-relación |
-| `bruno/` | Colección de peticiones |
+| `bruno/` | Colección de autenticación y RF-01 a RF-04 |
+| `APIpiña-bruno/` | Colección de RF-05 y RF-06 con entorno Local |
 | `tests/` | Pruebas automáticas |
 | `DOCUMENTACION.md` | Documentación técnica y de endpoints |
 

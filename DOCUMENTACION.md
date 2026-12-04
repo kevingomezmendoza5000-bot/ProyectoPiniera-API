@@ -16,7 +16,7 @@ Finca -> Lote -> Sección -> Unidad productiva -> Etapa productiva (con historia
 | Seguridad (tokens, roles, límite de solicitudes) | Hecho (Fase 2) |
 | RF-02 Lotes y RF-03 Secciones | Hecho (Fase 3) |
 | RF-04 Áreas | Hecho (Fase 4) |
-| RF-05 Etapas productivas y RF-06 Reportes | Pendiente |
+| RF-05 Etapas productivas y RF-06 Reportes | Hecho (Fase 5) |
 
 ## 2. Modelo de datos
 
@@ -192,16 +192,15 @@ cuyo estado de utilización no es `inactiva`.
 
 `secciones_en_produccion` cuenta las secciones con área sembrada mayor que 0.
 
-## 5. Endpoints del enunciado pendientes
+## 5. Cobertura del enunciado
 
-| Método | Endpoint | Módulo |
-|---|---|---|
-| POST | `/api/etapas-productivas` | RF-05 |
-| POST | `/api/unidades-productivas` | RF-05 |
-| PATCH | `/api/unidades-productivas/{id}/etapa` | RF-05 |
-| GET | `/api/unidades-productivas/{id}/historial` | RF-05 |
-| GET | `/api/reportes/areas-por-finca` | RF-06 |
-| GET | `/api/reportes/produccion-por-etapa` | RF-06 |
+| Requisito | Referencia en este documento |
+|---|---|
+| RF-01 Gestión de fincas | Sección 4 |
+| RF-02 Gestión de lotes y RF-03 Gestión de secciones | Sección 9 |
+| RF-04 Distribución de áreas y resúmenes | Sección 10 |
+| RF-05 Etapas productivas y RF-06 Reportes | Sección 11 |
+| Autenticación, permisos y límites de solicitudes | Sección 8 |
 
 ## 6. Decisiones de diseño y reglas de negocio
 
@@ -250,7 +249,7 @@ cuyo estado de utilización no es `inactiva`.
 - **Pruebas automaticas (`tests/Feature/LoteSeccionApiTest.php`).** 24 pruebas sobre el CRUD de lotes y secciones, unicidad de codigos, eliminacion logica, filtros y permisos por rol.
 - **Pruebas de seguridad (`tests/Feature/LoteSeccionSeguridadTest.php`).** 5 pruebas: rutas sin token (401), consulta sin permisos de escritura (403), cambio de estado de lote solo para admin, campos protegidos de la seccion y filtro `disponible`.
 - **Bruno (`bruno/02_Lotes/` y `bruno/03_Secciones/`).** 20 y 21 solicitudes, con aserciones de codigo HTTP y cuerpo.
-- **Resultado general:** `php artisan test` con 64 pruebas aprobadas (285 aserciones).
+- **Resultado al cierre de la Fase 3:** 64 pruebas aprobadas y 285 aserciones.
 
 Orden recomendado en Bruno: `migrate:fresh --seed`, `00_Auth`, un `05 Login Consulta` suelto, `01_Fincas`, `02_Lotes` y `03_Secciones`. El Logout de `00_Auth` revoca el token de consulta y el login permite 5 intentos por minuto.
 
@@ -780,7 +779,7 @@ Ejecutar todas las pruebas del proyecto:
 ```bash
 php artisan test
 ```
-**Resultados de la verificación final:**
+**Resultados al cierre de la Fase 4:**
 
 - Pruebas automatizadas del proyecto: 81 aprobadas.
 - Aserciones correctas: 355.
@@ -830,5 +829,95 @@ Las solicitudes utilizan variables para almacenar los identificadores de los rec
 3. La suma de áreas se valida con redondeo a dos decimales.
 4. Se protegieron las secciones inactivas contra una reactivación accidental.
 5. Se mantuvo la estructura de respuesta del resumen de finca para conservar la compatibilidad.
-6. La validación del área sembrada respecto a las unidades productivas se completará en la Fase 5.
+6. Desde la Fase 5, el área sembrada debe cubrir las hectáreas asignadas a las unidades productivas.
 7. Se mantiene pendiente la aclaración de la diferencia entre área sin preparar y área disponible.
+
+## 11. Fase 5: etapas, unidades productivas, historial y reportes
+
+Todas las rutas requieren `Authorization: Bearer {token}`. Cualquier rol autenticado puede consultar. Solo `admin` y `operador` pueden escribir.
+
+### 11.1 Etapas productivas (catálogo)
+
+| Método | Endpoint | Descripción | Códigos |
+|---|---|---|---|
+| GET | `/api/etapas-productivas` | Lista el catálogo | 200, 401 |
+| POST | `/api/etapas-productivas` | Registra una etapa | 201, 401, 403, 422 |
+| PUT / PATCH | `/api/etapas-productivas/{id}` | Actualiza una etapa | 200, 401, 403, 404, 422 |
+| GET | `/api/etapas-productivas/{id}/secciones` | Secciones con esa etapa vigente | 200, 401, 404 |
+
+No existe DELETE: una etapa usada en el historial no se elimina.
+
+### 11.2 Unidades productivas
+
+| Método | Endpoint | Descripción | Códigos |
+|---|---|---|---|
+| POST | `/api/unidades-productivas` | Registra una unidad | 201, 401, 403, 422 |
+| PATCH | `/api/unidades-productivas/{id}/etapa` | Cambia la etapa | 200, 401, 403, 404, 422 |
+| GET | `/api/unidades-productivas/{id}/historial` | Historial de etapas | 200, 401, 404 |
+| GET | `/api/unidades-productivas/{id}/etapa-actual` | Etapa vigente (`data: null` si no tiene) | 200, 401, 404 |
+| GET | `/api/secciones/{id}/etapa-actual` | Etapas vigentes de las unidades de la sección | 200, 401, 404 |
+| GET | `/api/secciones/{id}/historial` | Historial de la sección | 200, 401, 404 |
+
+Para registrar una unidad, envía este cuerpo a `POST /api/unidades-productivas`.
+
+```json
+{ "seccion_id": 1, "area_ha": 3, "fecha_siembra": "2026-01-15" }
+```
+
+Para cambiar la etapa, envía este cuerpo a `PATCH /api/unidades-productivas/1/etapa`.
+
+```json
+{ "etapa_productiva_id": 2, "fecha_inicio": "2026-03-01", "observaciones": "Avance" }
+```
+
+Reglas de negocio:
+
+- Para registrar unidades o cambiar su etapa, la sección debe tener área sembrada y tanto la sección como su lote y su finca deben estar activos.
+- Las unidades registran hectáreas con dos decimales. El área sembrada debe cubrir la suma de las unidades, incluso al editar la distribución de áreas (422).
+- El cambio de etapa ocurre en una transacción: cierra el registro vigente (`fecha_fin`, estado `finalizado`) y abre uno nuevo (estado `activo`).
+- Un índice único parcial en SQLite permite como máximo un registro sin `fecha_fin` por unidad. Se aplica con `php artisan migrate`.
+- `seccion_id` del historial se toma de la unidad.
+- Se rechaza (422) una etapa inexistente, una `fecha_inicio` anterior a la del registro vigente y cambiar a la misma etapa.
+
+### 11.3 Reportes
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/reportes/areas-por-finca` | Totales y distribución de áreas (ha) por finca, lote y sección |
+| GET | `/api/reportes/produccion-por-etapa` | Secciones, unidades y área sembrada por etapa vigente |
+
+Ambos excluyen fincas, lotes y secciones inactivos. Producción por etapa también excluye secciones sin siembra. Cuenta cada sección una vez por etapa y suma las hectáreas de las unidades con etapa vigente. `sin_preparar` corresponde a las hectáreas pendientes de preparación.
+
+### 11.4 Validación local
+
+En una base local existente, aplica las migraciones pendientes con `php artisan migrate`. Para consultar el estado usa `php artisan migrate:status`. En una instalación vacía, `php artisan migrate --seed` crea las tablas y carga los usuarios y datos de ejemplo.
+
+Inicia Laravel con `php artisan serve --host=127.0.0.1 --port=8000`. La ruta `GET /up` devuelve `200` cuando la aplicación responde. Las solicitudes de la API usan `Accept: application/json` y las rutas protegidas esperan el token de Sanctum.
+
+Abre `APIpiña-bruno/`, selecciona el entorno `Local` y ejecuta las carpetas en este orden:
+
+| Carpeta | Verificación |
+|---|---|
+| `00_Auth` | Respuestas 401 y 403, lectura con rol consulta e inicio de sesión como administrador |
+| `01_Datos_de_prueba` | Crea finca, lote y sección con 5 ha sembradas |
+| `05_Etapas` | Crea y actualiza el catálogo y comprueba el rechazo de nombres duplicados |
+| `06_Unidades` | Cambia la etapa, verifica el historial y comprueba los límites de superficie |
+| `07_Reportes` | Verifica 5 ha sembradas en la sección y 3 ha asignadas a la etapa vigente |
+
+La colección crea datos propios en cada ejecución. Las credenciales de ejemplo corresponden a `UserSeeder`.
+
+Ejecuta `php artisan test` para la suite completa o `vendor/bin/phpunit tests/Feature/EtapasUnidadesApiTest.php` para las pruebas de RF-05 y RF-06. PHPUnit usa SQLite en memoria.
+
+
+### 11.5 Verificación final del proyecto
+
+| Comprobación | Resultado |
+|---|---|
+| `GET /up` en `127.0.0.1:8000` | HTTP 200 |
+| Migraciones de la base local | 11 aplicadas, sin pendientes |
+| Instalación limpia de prueba | 11 migraciones y seeders completados en SQLite temporal |
+| Bruno CLI, autenticación y RF-01 a RF-04 | 83 de 83 solicitudes, 3 pruebas de script y 158 aserciones aprobadas. Incluye repetir el login de consulta tras revocar su token. |
+| Bruno CLI, RF-05 y RF-06 | 28 de 28 solicitudes, 9 pruebas de script y 34 aserciones aprobadas |
+| PHPUnit | 118 pruebas y 501 aserciones aprobadas |
+
+Ambas colecciones se ejecutaron contra la base temporal en el puerto 8001 mediante una sustitución de `baseUrl`. Se usó caché en memoria para la corrida de integración y se verificaron los límites y las respuestas `429` en PHPUnit. El entorno Local conserva el puerto 8000 para uso habitual.

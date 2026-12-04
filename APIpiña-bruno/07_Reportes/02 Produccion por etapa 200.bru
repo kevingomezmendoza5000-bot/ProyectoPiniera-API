@@ -1,0 +1,27 @@
+meta {
+  name: Produccion por etapa 200
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/reportes/produccion-por-etapa
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Producción contabiliza solo las hectáreas de la unidad vigente", function () {
+    const etapas = res.body.data.etapas;
+    const inicial = etapas.find(item => item.etapa_id === Number(bru.getVar("etapaInicial")));
+    const final = etapas.find(item => item.etapa_id === Number(bru.getVar("etapaFinal")));
+    expect(inicial.area_sembrada_ha).to.equal(0);
+    expect(final.cantidad_secciones).to.equal(1);
+    expect(final.cantidad_unidades).to.equal(1);
+    expect(final.area_sembrada_ha).to.equal(3);
+  });
+}

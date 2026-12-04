@@ -1,9 +1,13 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\EtapaProductivaController;
 use App\Http\Controllers\Api\FincaController;
 use App\Http\Controllers\Api\LoteController;
+use App\Http\Controllers\Api\ReporteController;
 use App\Http\Controllers\Api\SeccionController;
+use App\Http\Controllers\Api\SeccionEtapaController;
+use App\Http\Controllers\Api\UnidadProductivaController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +46,20 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('secciones/{seccion}/areas', [SeccionController::class, 'areas']);
     Route::get('lotes/{lote}/resumen', [LoteController::class, 'resumen']);
 
+    // RF-05: Etapas, unidades e historial - Consultas
+    Route::get('etapas-productivas', [EtapaProductivaController::class, 'index']);
+    Route::get('etapas-productivas/{etapa}/secciones', [EtapaProductivaController::class, 'secciones']);
+
+    Route::get('unidades-productivas/{unidad}/historial', [UnidadProductivaController::class, 'historial']);
+    Route::get('unidades-productivas/{unidad}/etapa-actual', [UnidadProductivaController::class, 'etapaActual']);
+
+    Route::get('secciones/{seccion}/etapa-actual', [SeccionEtapaController::class, 'etapaActual']);
+    Route::get('secciones/{seccion}/historial', [SeccionEtapaController::class, 'historial']);
+
+    // RF-06: Reportes
+    Route::get('reportes/areas-por-finca', [ReporteController::class, 'areasPorFinca']);
+    Route::get('reportes/produccion-por-etapa', [ReporteController::class, 'produccionPorEtapa']);
+
     // Registrar y actualizar: admin y operador
     Route::middleware('rol:admin,operador')->group(function () {
         Route::apiResource('fincas', FincaController::class)
@@ -55,6 +73,13 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
         // RF-04: Actualización de áreas
         Route::patch('secciones/{seccion}/areas', [SeccionController::class, 'actualizarAreas']);
+
+        // RF-05: Etapas y unidades productivas
+        Route::post('etapas-productivas', [EtapaProductivaController::class, 'store']);
+        Route::match(['put', 'patch'], 'etapas-productivas/{etapa}', [EtapaProductivaController::class, 'update']);
+
+        Route::post('unidades-productivas', [UnidadProductivaController::class, 'store']);
+        Route::patch('unidades-productivas/{unidad}/etapa', [UnidadProductivaController::class, 'cambiarEtapa']);
     });
 
     // Eliminar: únicamente admin

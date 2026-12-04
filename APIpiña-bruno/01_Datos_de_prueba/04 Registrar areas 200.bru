@@ -1,0 +1,25 @@
+meta {
+  name: Registrar areas 200
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/secciones/{{seccionId}}/areas
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "area_sin_preparar_ha": 1,
+    "area_preparada_ha": 2,
+    "area_sembrada_ha": 5,
+    "area_disponible_ha": 2
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.area_sembrada_ha: eq 5
+}

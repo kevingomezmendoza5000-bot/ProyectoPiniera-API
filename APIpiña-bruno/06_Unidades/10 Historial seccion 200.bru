@@ -1,0 +1,21 @@
+meta {
+  name: Historial seccion 200
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/secciones/{{seccionId}}/historial
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("La sección muestra ambos registros", function () {
+    expect(res.body.data).to.have.lengthOf(2);
+  });
+}
