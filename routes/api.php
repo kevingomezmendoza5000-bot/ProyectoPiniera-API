@@ -40,6 +40,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     // RF-04: Gestión de áreas - Consultas
     Route::get('secciones/{seccion}/areas', [SeccionController::class, 'areas']);
+    Route::get('lotes/{lote}/resumen', [LoteController::class, 'resumen']);
 
     // Registrar y actualizar: admin y operador
     Route::middleware('rol:admin,operador')->group(function () {

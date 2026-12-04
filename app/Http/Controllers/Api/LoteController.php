@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class LoteController extends Controller
 {
-    // GET /api/lotes  (por defecto solo activos; ?estado=inactivo o ?estado=todos)
+    // GET /api/lotes (por defecto solo activos; ?estado=inactivo o ?estado=todos)
     public function index(Request $request)
     {
         $request->validate([
@@ -57,7 +57,7 @@ class LoteController extends Controller
         return LoteResource::make($lote)->response()->setStatusCode(201);
     }
 
-    // GET /api/lotes/{lote}  (se puede consultar aunque esté inactivo)
+    // GET /api/lotes/{lote} (se puede consultar aunque esté inactivo)
     public function show(Lote $lote): LoteResource
     {
         return LoteResource::make($lote);
@@ -87,7 +87,7 @@ class LoteController extends Controller
         return LoteResource::make($lote);
     }
 
-    // DELETE /api/lotes/{lote}  (eliminación lógica, no toca las secciones)
+    // DELETE /api/lotes/{lote} (eliminación lógica, no toca las secciones)
     public function destroy(Lote $lote): JsonResponse
     {
         $lote->update(['estado' => 'inactivo']);
@@ -97,7 +97,7 @@ class LoteController extends Controller
         ]);
     }
 
-    // GET /api/lotes/{lote}/secciones  (por defecto sin las inactivas; ?estado=inactiva o ?estado=todas)
+    // GET /api/lotes/{lote}/secciones
     public function secciones(Request $request, Lote $lote)
     {
         $request->validate([
@@ -113,5 +113,34 @@ class LoteController extends Controller
             ->get();
 
         return SeccionResource::collection($secciones);
+    }
+
+    // RF-04: GET /api/lotes/{lote}/resumen
+    public function resumen(Lote $lote): JsonResponse
+    {
+        $secciones = $lote->secciones()
+            ->where('estado_utilizacion', '!=', 'inactiva');
+
+        $suma = fn (string $columna) => round(
+            (float) (clone $secciones)->sum($columna),
+            2
+        );
+
+        return response()->json([
+            'data' => [
+                'lote' => LoteResource::make($lote)->resolve(),
+                'cantidad_secciones' => (clone $secciones)->count(),
+                'secciones_en_produccion' => (clone $secciones)
+                    ->where('area_sembrada_ha', '>', 0)
+                    ->count(),
+                'areas_ha' => [
+                    'total_secciones' => $suma('area_total_ha'),
+                    'sin_preparar' => $suma('area_sin_preparar_ha'),
+                    'preparada' => $suma('area_preparada_ha'),
+                    'sembrada' => $suma('area_sembrada_ha'),
+                    'disponible' => $suma('area_disponible_ha'),
+                ],
+            ],
+        ]);
     }
 }
