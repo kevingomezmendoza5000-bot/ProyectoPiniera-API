@@ -15,7 +15,7 @@ Finca -> Lote -> Sección -> Unidad productiva -> Etapa productiva (con historia
 | RF-01 Gestión de fincas | Hecho |
 | Seguridad (tokens, roles, límite de solicitudes) | Hecho (Fase 2) |
 | RF-02 Lotes y RF-03 Secciones | Hecho (Fase 3) |
-| RF-04 Áreas | Pendiente |
+| RF-04 Áreas | Hecho (Fase 4) |
 | RF-05 Etapas productivas y RF-06 Reportes | Pendiente |
 
 ## 2. Modelo de datos
@@ -196,8 +196,6 @@ cuyo estado de utilización no es `inactiva`.
 
 | Método | Endpoint | Módulo |
 |---|---|---|
-| PATCH | `/api/secciones/{id}/areas` | RF-04 |
-| GET | `/api/secciones/{id}/areas` | RF-04 |
 | POST | `/api/etapas-productivas` | RF-05 |
 | POST | `/api/unidades-productivas` | RF-05 |
 | PATCH | `/api/unidades-productivas/{id}/etapa` | RF-05 |
@@ -557,3 +555,280 @@ Un valor no permitido en `condicion` o `estado` responde 422. Los filtros se pue
 ### 9.8 Duda abierta
 
 Una seccion inactiva no se puede reactivar con los endpoints actuales. Queda pendiente decidir con el equipo si hace falta. Ademas, en la Fase 4, actualizar las areas no debe reactivar una seccion inactiva al recalcular `estado_utilizacion`.
+
+## 10. Fase 4: gestión de áreas (RF-04)
+
+### 10.1 Endpoints
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| PATCH | `/api/secciones/{id}/areas` | Actualiza las áreas clasificadas de una sección |
+| GET | `/api/secciones/{id}/areas` | Consulta las áreas de una sección |
+| GET | `/api/lotes/{id}/resumen` | Resumen productivo de un lote |
+| GET | `/api/fincas/{id}/resumen` | Resumen productivo de una finca |
+
+Se incorporaron tres rutas nuevas y se verificó el resumen de finca existente.
+
+### 10.2 Roles y permisos
+
+| Acción | admin | operador | consulta |
+|---|---|---|---|
+| Consultar áreas | Sí | Sí | Sí |
+| Actualizar áreas | Sí | Sí | 403 |
+| Consultar resumen de lote | Sí | Sí | Sí |
+| Consultar resumen de finca | Sí | Sí | Sí |
+
+Todas las rutas requieren autenticación mediante Laravel Sanctum.
+
+### 10.3 Actualización de áreas
+
+`PATCH /api/secciones/{id}/areas`
+
+| Campo | Regla |
+|---|---|
+| `area_sin_preparar_ha` | Opcional, numérico, mayor o igual a 0 |
+| `area_preparada_ha` | Opcional, numérico, mayor o igual a 0 |
+| `area_sembrada_ha` | Opcional, numérico, mayor o igual a 0 |
+| `area_disponible_ha` | Opcional, numérico, mayor o igual a 0 |
+
+Solicitud de ejemplo para una sección de 10 hectáreas:
+
+```json
+{
+  "area_sin_preparar_ha": 1,
+  "area_preparada_ha": 2,
+  "area_sembrada_ha": 5,
+  "area_disponible_ha": 2
+}
+```
+
+Respuesta HTTP 200:
+
+```json
+{
+  "data": {
+    "seccion_id": 9,
+    "area_total_ha": 10,
+    "area_sin_preparar_ha": 1,
+    "area_preparada_ha": 2,
+    "area_sembrada_ha": 5,
+    "area_disponible_ha": 2,
+    "estado_utilizacion": "en_produccion"
+  }
+}
+```
+
+Reglas de negocio:
+
+- Las áreas se expresan en hectáreas con dos decimales.
+- Ninguna de las cuatro áreas puede ser negativa.
+- La suma de las cuatro áreas no puede superar el área total de la sección.
+- Se permite que la suma sea exactamente igual al área total.
+- PATCH conserva los valores de los campos que no se envían.
+- No se permite actualizar las áreas de una sección inactiva.
+- Una solicitud inválida no modifica las áreas existentes.
+- El estado de utilización se recalcula automáticamente.
+
+### 10.4 Estado de utilización
+
+| Estado | Condición |
+|---|---|
+| `en_produccion` | Área sembrada mayor que 0 |
+| `en_preparacion` | Área sembrada igual a 0 y área preparada mayor que 0 |
+| `sin_utilizar` | Área sembrada y preparada iguales a 0 |
+| `inactiva` | Sección desactivada mediante eliminación lógica |
+
+El estado `en_produccion` tiene prioridad sobre `en_preparacion`.
+Las secciones inactivas no se reactivan mediante la actualización de áreas.
+
+### 10.5 Validaciones
+
+Ejemplo de solicitud que supera el área total de una sección de 10 hectáreas:
+
+```json
+{
+  "area_sembrada_ha": 15
+}
+```
+
+Respuesta HTTP 422:
+
+```json
+{
+  "message": "La suma de las áreas clasificadas no puede superar el área total de la sección",
+  "errors": {
+    "areas": [
+      "La suma de las áreas clasificadas no puede superar el área total de la sección"
+    ]
+  }
+}
+```
+
+Los valores negativos también devuelven HTTP 422, identificando los campos que incumplen la validación.
+
+### 10.6 Consulta de áreas
+
+`GET /api/secciones/{id}/areas`
+
+Devuelve el identificador de la sección, el área total, las cuatro áreas clasificadas y el estado de utilización. La respuesta utiliza la misma estructura JSON que la actualización de áreas.
+
+### 10.7 Resumen productivo de lote
+
+`GET /api/lotes/{id}/resumen`
+
+Devuelve la información del lote, la cantidad de secciones, la cantidad de secciones en producción y la suma de las áreas clasificadas.
+
+Respuesta HTTP 200:
+
+```json
+{
+  "data": {
+    "lote": {
+      "id": 5,
+      "finca_id": 3,
+      "codigo": "LOT-RF04-1796367702119",
+      "nombre": "Lote RF04 Bruno",
+      "area_total_ha": 50,
+      "estado": "activo"
+    },
+    "cantidad_secciones": 1,
+    "secciones_en_produccion": 1,
+    "areas_ha": {
+      "total_secciones": 10,
+      "sin_preparar": 1,
+      "preparada": 2,
+      "sembrada": 5,
+      "disponible": 2
+    }
+  }
+}
+```
+
+El resumen excluye las secciones inactivas. Si el lote no tiene secciones activas, los acumulados y contadores devuelven 0.
+
+### 10.8 Resumen productivo de finca
+
+`GET /api/fincas/{id}/resumen`
+
+Se reutiliza el endpoint implementado anteriormente. El resumen considera únicamente los lotes activos y las secciones no inactivas.
+
+Devuelve:
+
+- Información general de la finca.
+- Cantidad de lotes activos.
+- Cantidad de secciones no inactivas.
+- Cantidad de secciones en producción.
+- Total de hectáreas de las secciones.
+- Acumulados de las cuatro áreas clasificadas.
+
+Se comprobó que las modificaciones realizadas mediante PATCH se reflejan correctamente en los resúmenes de lote y finca.
+
+### 10.9 Códigos HTTP
+
+| Código | Cuándo se utiliza |
+|---|---|
+| 200 | Consulta o actualización correcta |
+| 401 | Token ausente o inválido |
+| 403 | Usuario sin permisos de actualización |
+| 404 | Sección, lote o finca inexistente |
+| 422 | Áreas negativas, suma excedida o sección inactiva al actualizar |
+| 429 | Límite de solicitudes excedido |
+
+### 10.10 Archivos principales
+
+| Archivo | Responsabilidad |
+|---|---|
+| `app/Http/Controllers/Api/SeccionController.php` | Consulta, actualización y validación de áreas |
+| `app/Http/Controllers/Api/LoteController.php` | Resumen productivo del lote |
+| `app/Http/Controllers/Api/FincaController.php` | Resumen productivo de finca existente |
+| `routes/api.php` | Rutas y permisos de RF-04 |
+| `tests/Feature/AreasApiTest.php` | Pruebas automatizadas de RF-04 |
+| `bruno/04_Areas/` | Colección de solicitudes y aserciones |
+
+No fue necesario crear nuevas migraciones, debido a que las columnas de áreas ya existían en el modelo de datos.
+
+### 10.11 Pruebas automatizadas
+
+Se incorporaron 17 pruebas automatizadas para verificar:
+
+- Consulta de áreas.
+- Actualización correcta de áreas.
+- Rechazo de sumas superiores al área total.
+- Rechazo de valores negativos.
+- Suma exactamente igual al área total.
+- Actualización parcial mediante PATCH.
+- Estado en preparación.
+- Estado sin utilizar.
+- Secciones inexistentes.
+- Restricción del rol consulta.
+- Actualización mediante el rol operador.
+- Restricción de secciones inactivas.
+- Suma de áreas en el resumen de lote.
+- Exclusión de secciones inactivas.
+- Lotes inexistentes.
+- Resumen de lote sin secciones.
+- Actualización de los resúmenes de lote y finca.
+
+Ejecutar las pruebas de RF-04:
+
+```bash
+php artisan test --filter=AreasApiTest
+```
+
+Ejecutar todas las pruebas del proyecto:
+
+```bash
+php artisan test
+```
+**Resultados de la verificación final:**
+
+- Pruebas automatizadas del proyecto: 81 aprobadas.
+- Aserciones correctas: 355.
+- Pruebas específicas de RF-04: 17 aprobadas.
+- Pruebas fallidas: 0.
+- Tiempo de ejecución: 2.65 segundos.
+- Laravel Pint: 4 de 4 archivos de código de RF-04 aprobados.
+- Git diff --check: sin errores.
+
+La verificación general de Laravel Pint detectó siete problemas de
+formato en migraciones de fases anteriores. Estas migraciones no
+fueron modificadas durante la implementación de RF-04.
+
+### 10.12 Pruebas en Bruno
+
+Se agregó la carpeta `bruno/04_Areas/` con nueve solicitudes.
+
+| Solicitud | HTTP esperado | Resultado |
+|---|---|---|
+| Setup Finca RF04 | 201 | Correcto |
+| Setup Lote RF04 | 201 | Correcto |
+| Setup Seccion RF04 | 201 | Correcto |
+| Areas Update 200 | 200 | Correcto |
+| Areas Update 422 suma excedida | 422 | Correcto |
+| Areas Update 422 negativas | 422 | Correcto |
+| Areas Show 200 | 200 | Correcto |
+| Lote Resumen 200 | 200 | Correcto |
+| Finca Resumen 200 | 200 | Correcto |
+
+Resultado: 9 de 9 solicitudes con las respuestas HTTP esperadas.
+
+Procedimiento:
+
+1. Preparar la base de datos local de pruebas.
+2. Iniciar el servidor con `php artisan serve`.
+3. Abrir la colección Bruno.
+4. Seleccionar el ambiente Local.
+5. Ejecutar Login Admin 200 de la carpeta 00_Auth.
+6. Ejecutar las solicitudes de 04_Areas en orden.
+
+Las solicitudes utilizan variables para almacenar los identificadores de los recursos creados y generar códigos únicos para los datos de prueba.
+
+### 10.13 Decisiones de diseño
+
+1. Se reutilizaron las columnas existentes del modelo Seccion, sin modificar la estructura de la base de datos.
+2. Se mantuvieron las cuatro categorías de áreas como campos independientes.
+3. La suma de áreas se valida con redondeo a dos decimales.
+4. Se protegieron las secciones inactivas contra una reactivación accidental.
+5. Se mantuvo la estructura de respuesta del resumen de finca para conservar la compatibilidad.
+6. La validación del área sembrada respecto a las unidades productivas se completará en la Fase 5.
+7. Se mantiene pendiente la aclaración de la diferencia entre área sin preparar y área disponible.

@@ -8,16 +8,30 @@ de una empresa productora de piña. Desarrollada con Laravel, SQLite y Sanctum.
 - Kevin Gomez
 - Samuel Aguilar
 - Trilce Pérez
-- Darío Fernández
 - Jonathan Hurtado
+- Darío Fernández
+
 
 ## Tecnologías
 
 - PHP 8.3 o superior y Composer
 - Laravel (API REST bajo el prefijo `/api`)
 - SQLite (la base de datos es el archivo `database/database.sqlite`)
-- Laravel Sanctum (autenticación con tokens, se implementa en la Fase 2)
+- Laravel Sanctum (autenticación mediante tokens)
 - Bruno (colección de pruebas en la carpeta `bruno/`)
+
+## Estado de implementación
+
+| Módulo | Estado |
+|---|---|
+| Modelo de datos y seeders | Implementado |
+| RF-01 Gestión de fincas | Implementado |
+| Seguridad y autenticación | Implementado |
+| RF-02 Gestión de lotes | Implementado |
+| RF-03 Gestión de secciones | Implementado |
+| RF-04 Gestión de áreas | Implementado |
+| RF-05 Etapas productivas | Pendiente |
+| RF-06 Reportes | Pendiente |
 
 ## Cómo ejecutar el proyecto
 
@@ -43,6 +57,9 @@ Cada vez que se quiera volver a los datos de ejemplo originales se repite:
 php artisan migrate:fresh --seed
 ```
 
+Este comando elimina y reconstruye las tablas existentes.
+Debe utilizarse únicamente en ambientes de desarrollo y pruebas.
+
 > Las peticiones a la API deben enviar el encabezado `Accept: application/json`.
 > Para los errores de `/api/*` la API responde siempre en JSON.
 
@@ -66,19 +83,118 @@ Usuarios de prueba (solo para desarrollo, contraseña `password123`):
 | operador@pinera.test | operador |
 | consulta@pinera.test | consulta |
 
+## Gestión de áreas (RF-04)
+
+La API permite consultar y actualizar las áreas clasificadas de las
+secciones, así como obtener resúmenes productivos de lotes y fincas.
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| PATCH | `/api/secciones/{id}/areas` | Actualizar áreas de una sección |
+| GET | `/api/secciones/{id}/areas` | Consultar áreas de una sección |
+| GET | `/api/lotes/{id}/resumen` | Resumen productivo del lote |
+| GET | `/api/fincas/{id}/resumen` | Resumen productivo de la finca |
+
+### Reglas de negocio
+
+- Las áreas se expresan en hectáreas con dos decimales.
+- No se permiten valores negativos.
+- La suma de las áreas clasificadas no puede superar el área total.
+- Se permite que la suma sea exactamente igual al área total.
+- PATCH conserva los valores de los campos no enviados.
+- El estado de utilización se actualiza automáticamente.
+- No se permite actualizar las áreas de secciones inactivas.
+- Los resúmenes excluyen las secciones inactivas.
+- El resumen de finca considera únicamente los lotes activos.
+
+### Permisos
+
+Los roles admin, operador y consulta pueden consultar las áreas
+y los resúmenes productivos.
+
+Únicamente los roles admin y operador pueden actualizar las áreas.
+
+Todas las solicitudes requieren un token de autenticación válido.
+
 ## Pruebas
 
-**Colección Bruno.** Abrir en Bruno la carpeta `bruno/`, seleccionar el ambiente
-`Local` y ejecutar la carpeta `01_Fincas` con **Run**. El nombre de cada request
-indica el código HTTP esperado. Requiere el servidor corriendo y los datos de
-`migrate:fresh --seed`.
+### Colección Bruno
 
-**Pruebas automáticas.** Usan una base de datos en memoria, por lo que no modifican
-`database.sqlite`:
+Abrir en Bruno la carpeta `bruno/`, seleccionar el ambiente
+`Local` y verificar que el servidor Laravel esté ejecutándose.
+
+La colección está organizada de la siguiente manera:
+
+| Carpeta | Contenido |
+|---|---|
+| `00_Auth/` | Autenticación y seguridad |
+| `01_Fincas/` | Gestión de fincas |
+| `02_Lotes/` | Gestión de lotes |
+| `03_Secciones/` | Gestión de secciones |
+| `04_Areas/` | Gestión de áreas y resúmenes productivos |
+
+El nombre de cada solicitud indica el código HTTP esperado.
+
+Para ejecutar las pruebas se recomienda preparar previamente
+la base de datos local mediante:
+
+```bash
+php artisan migrate:fresh --seed
+```
+
+Iniciar el servidor:
+
+```bash
+php artisan serve
+```
+
+Ejecutar primero las solicitudes de autenticación y posteriormente
+las solicitudes de cada módulo en el orden establecido.
+
+Consultar `DOCUMENTACION.md` para conocer las dependencias
+y el orden detallado de ejecución de las fases anteriores.
+
+### Pruebas de RF-04 en Bruno
+
+1. Seleccionar el ambiente Local.
+2. Ejecutar Login Admin 200 de la carpeta `00_Auth`.
+3. Abrir la carpeta `04_Areas`.
+4. Ejecutar las nueve solicitudes en orden.
+
+| Solicitud | HTTP esperado |
+|---|---|
+| Setup Finca RF04 | 201 |
+| Setup Lote RF04 | 201 |
+| Setup Seccion RF04 | 201 |
+| Areas Update 200 | 200 |
+| Areas Update 422 suma excedida | 422 |
+| Areas Update 422 negativas | 422 |
+| Areas Show 200 | 200 |
+| Lote Resumen 200 | 200 |
+| Finca Resumen 200 | 200 |
+
+Resultado de las pruebas de RF-04: 9 de 9 solicitudes correctas.
+
+### Pruebas automáticas
+
+Usan una base de datos en memoria, por lo que no modifican
+`database.sqlite`.
+
+Ejecutar todas las pruebas del proyecto:
 
 ```bash
 php artisan test
 ```
+
+Ejecutar únicamente las pruebas de gestión de áreas y resúmenes:
+
+```bash
+php artisan test --filter=AreasApiTest
+```
+
+RF-04 incorpora 17 pruebas automatizadas para verificar las
+actualizaciones, validaciones, permisos, estados de utilización
+y resúmenes productivos.
 
 ## Estructura del repositorio
 
@@ -97,6 +213,11 @@ php artisan test
 
 ## Documentación
 
-Ver [DOCUMENTACION.md](DOCUMENTACION.md): modelo de datos, endpoints, códigos HTTP y
-decisiones de diseño. El diagrama entidad-relación está en `docs/diagrama-er.md` y
+Ver [DOCUMENTACION.md](DOCUMENTACION.md): modelo de datos, endpoints,
+códigos HTTP y decisiones de diseño.
+
+La documentación específica de gestión de áreas (RF-04) se encuentra
+en la sección 10 del documento técnico.
+
+El diagrama entidad-relación está en `docs/diagrama-er.md` y
 `docs/diagrama-er.png`.
