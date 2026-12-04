@@ -1,0 +1,28 @@
+meta {
+  name: Consulta Crear Finca 403
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/fincas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenConsulta}}
+}
+
+body:json {
+  {
+    "nombre": "Finca Seguridad",
+    "codigo": "FIN-SEGURIDAD",
+    "ubicacion": "San Carlos",
+    "area_total_ha": 50
+  }
+}
+
+assert {
+  res.status: eq 403
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Reemplazar etapa 200
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/api/etapas-productivas/{{etapaFinal}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "nombre": "Etapa final confirmada Bruno {{corrida}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("PUT actualiza el nombre de la misma etapa", function () {
+    expect(res.body.data.id).to.equal(Number(bru.getVar("etapaFinal")));
+    expect(res.body.data.nombre).to.equal("Etapa final confirmada Bruno " + bru.getVar("corrida"));
+  });
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Logout 200
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/logout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenConsulta}}
+}
+
+assert {
+  res.status: eq 200
+}

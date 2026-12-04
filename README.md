@@ -18,7 +18,7 @@ de una empresa productora de piña. Desarrollada con Laravel, SQLite y Sanctum.
 - Laravel (API REST bajo el prefijo `/api`)
 - SQLite (la base de datos es el archivo `database/database.sqlite`)
 - Laravel Sanctum (autenticación mediante tokens)
-- Bruno (colección de pruebas en la carpeta `bruno/`)
+- Bruno (colección de pruebas en la carpeta `APIpinna-bruno/`)
 
 ## Estado de implementación
 
@@ -122,8 +122,7 @@ Todas las solicitudes requieren un token de autenticación válido.
 
 ### Colección Bruno
 
-Abrir en Bruno la carpeta `bruno/`, seleccionar el ambiente
-`Local` y verificar que el servidor Laravel esté ejecutándose.
+La colección `APIpinna-bruno/` reúne las pruebas de autenticación y de RF-01 a RF-06. Selecciona el entorno `Local` para probar contra Laravel en el puerto 8000.
 
 La colección está organizada de la siguiente manera:
 
@@ -177,9 +176,15 @@ y el orden detallado de ejecución de las fases anteriores.
 
 Resultado de las pruebas de RF-04: 9 de 9 solicitudes correctas.
 
-### Pruebas de RF-05 y RF-06 en Bruno
+### Colección completa en Bruno
 
-Abre `APIpiña-bruno/`, selecciona el entorno `Local` y ejecuta las 28 solicitudes en el orden de la colección. Incluye autenticación, preparación de datos, etapas, unidades, historial y reportes. Consulta la sección 11 del documento técnico para ver los resultados esperados.
+Abre `APIpinna-bruno/` y selecciona el entorno `Local`. La colección reúne 108 solicitudes para autenticación, permisos, CRUD de fincas, lotes y secciones, gestión de áreas, etapas, unidades, historial y reportes.
+
+Ejecuta las carpetas desde `00_Auth` hasta `08_Revocacion` con una base de pruebas sembrada. Para ejecutar toda la colección con el límite de 60 solicitudes por usuario por minuto, deja 1100 ms entre solicitudes. Desde la carpeta de la colección, puedes hacerlo con Bruno CLI:
+
+```bash
+bru run -r --env Local --delay 1100
+```
 
 ### Pruebas automáticas
 
@@ -213,8 +218,7 @@ y resúmenes productivos.
 | `database/seeders/` | Datos de ejemplo |
 | `routes/api.php` | Rutas de la API |
 | `docs/` | Diagrama entidad-relación |
-| `bruno/` | Colección de autenticación y RF-01 a RF-04 |
-| `APIpiña-bruno/` | Colección de RF-05 y RF-06 con entorno Local |
+| `APIpinna-bruno/` | Colección completa de autenticación y RF-01 a RF-06 con entorno Local |
 | `tests/` | Pruebas automáticas |
 | `DOCUMENTACION.md` | Documentación técnica y de endpoints |
 

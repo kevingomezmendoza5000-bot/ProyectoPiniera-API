@@ -1,0 +1,19 @@
+headers {
+  Accept: application/json
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Colección completa de API Piñera: autenticación y RF-01 a RF-06.
+  Selecciona Local y ejecuta en orden desde 00_Auth hasta 08_Revocacion.
+  Usa una base de pruebas con las migraciones y los datos de DatabaseSeeder.
+  Para la corrida completa con el límite de la API, usa un intervalo de 1100 ms entre solicitudes.
+  Las solicitudes crean datos de prueba y desactivan algunos de esos registros.
+}

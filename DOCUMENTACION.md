@@ -237,7 +237,7 @@ cuyo estado de utilización no es `inactiva`.
 
 ## 7. Pruebas
 
-- **Bruno (`bruno/`).** 20 solicitudes sobre fincas, con aserciones del código HTTP y
+- **Bruno (`APIpinna-bruno/01_Fincas/`).** 20 solicitudes sobre fincas, con aserciones del código HTTP y
   del cuerpo. Resultado: 20 de 20 correctas.
 - **Pruebas automáticas (`tests/Feature/FincaApiTest.php`).** 20 pruebas sobre el
   CRUD de fincas, la eliminación lógica, los lotes y el resumen. Resultado:
@@ -248,10 +248,10 @@ cuyo estado de utilización no es `inactiva`.
 
 - **Pruebas automaticas (`tests/Feature/LoteSeccionApiTest.php`).** 24 pruebas sobre el CRUD de lotes y secciones, unicidad de codigos, eliminacion logica, filtros y permisos por rol.
 - **Pruebas de seguridad (`tests/Feature/LoteSeccionSeguridadTest.php`).** 5 pruebas: rutas sin token (401), consulta sin permisos de escritura (403), cambio de estado de lote solo para admin, campos protegidos de la seccion y filtro `disponible`.
-- **Bruno (`bruno/02_Lotes/` y `bruno/03_Secciones/`).** 20 y 21 solicitudes, con aserciones de codigo HTTP y cuerpo.
+- **Bruno (`APIpinna-bruno/02_Lotes/` y `APIpinna-bruno/03_Secciones/`).** 20 y 21 solicitudes, con aserciones de codigo HTTP y cuerpo.
 - **Resultado al cierre de la Fase 3:** 64 pruebas aprobadas y 285 aserciones.
 
-Orden recomendado en Bruno: `migrate:fresh --seed`, `00_Auth`, un `05 Login Consulta` suelto, `01_Fincas`, `02_Lotes` y `03_Secciones`. El Logout de `00_Auth` revoca el token de consulta y el login permite 5 intentos por minuto.
+En una base de pruebas sembrada, ejecuta `00_Auth` antes de `01_Fincas`, `02_Lotes` y `03_Secciones`. La colección revoca el token de consulta al final, en `08_Revocacion`.
 
 ## 8. Seguridad de la API (Fase 2)
 
@@ -401,8 +401,8 @@ locales. No deben utilizarse en producción.
 | `routes/api.php` | Protección de rutas |
 | `tests/Feature/SeguridadApiTest.php` | Pruebas de seguridad |
 | `tests/Feature/FincaApiTest.php` | Pruebas de fincas autenticadas |
-| `bruno/00_Auth/` | Solicitudes de autenticación |
-| `bruno/collection.bru` | Configuración del Bearer Token |
+| `APIpinna-bruno/00_Auth/` | Solicitudes de autenticación |
+| `APIpinna-bruno/collection.bru` | Configuración del Bearer Token |
 
 ### 8.10. Resultados de las pruebas
 
@@ -437,7 +437,7 @@ php artisan test --filter=SeguridadApiTest
 1. Preparar la base de datos local con `php artisan migrate:fresh --seed`.
    Este comando elimina y reconstruye las tablas existentes.
 2. Iniciar el servidor con `php artisan serve`.
-3. Abrir la colección bruno.
+3. Abrir la colección `APIpinna-bruno/`.
 4. Seleccionar el ambiente Local.
 5. Ejecutar primero la carpeta 00_Auth.
 6. Ejecutar posteriormente la carpeta 01_Fincas.
@@ -742,7 +742,7 @@ Se comprobó que las modificaciones realizadas mediante PATCH se reflejan correc
 | `app/Http/Controllers/Api/FincaController.php` | Resumen productivo de finca existente |
 | `routes/api.php` | Rutas y permisos de RF-04 |
 | `tests/Feature/AreasApiTest.php` | Pruebas automatizadas de RF-04 |
-| `bruno/04_Areas/` | Colección de solicitudes y aserciones |
+| `APIpinna-bruno/04_Areas/` | Colección de solicitudes y aserciones |
 
 No fue necesario crear nuevas migraciones, debido a que las columnas de áreas ya existían en el modelo de datos.
 
@@ -795,7 +795,7 @@ fueron modificadas durante la implementación de RF-04.
 
 ### 10.12 Pruebas en Bruno
 
-Se agregó la carpeta `bruno/04_Areas/` con nueve solicitudes.
+Se agregó la carpeta `APIpinna-bruno/04_Areas/` con nueve solicitudes.
 
 | Solicitud | HTTP esperado | Resultado |
 |---|---|---|
@@ -894,17 +894,22 @@ En una base local existente, aplica las migraciones pendientes con `php artisan 
 
 Inicia Laravel con `php artisan serve --host=127.0.0.1 --port=8000`. La ruta `GET /up` devuelve `200` cuando la aplicación responde. Las solicitudes de la API usan `Accept: application/json` y las rutas protegidas esperan el token de Sanctum.
 
-Abre `APIpiña-bruno/`, selecciona el entorno `Local` y ejecuta las carpetas en este orden:
+Abre `APIpinna-bruno/`, selecciona el entorno `Local` y ejecuta las carpetas en orden sobre una base de pruebas con los datos de `DatabaseSeeder`.
 
 | Carpeta | Verificación |
 |---|---|
-| `00_Auth` | Respuestas 401 y 403, lectura con rol consulta e inicio de sesión como administrador |
-| `01_Datos_de_prueba` | Crea finca, lote y sección con 5 ha sembradas |
-| `05_Etapas` | Crea y actualiza el catálogo y comprueba el rechazo de nombres duplicados |
-| `06_Unidades` | Cambia la etapa, verifica el historial y comprueba los límites de superficie |
+| `00_Auth` | Inicio de sesión, errores 401 y 422, permisos 403, usuario actual y perfiles |
+| `01_Fincas` | Registro, consultas, PUT, PATCH, eliminación lógica, validaciones, lotes y resumen |
+| `02_Lotes` | Registro, consultas, PUT, PATCH, eliminación lógica, secciones y permisos |
+| `03_Secciones` | Registro, filtros, consultas, PUT, PATCH, eliminación lógica y permisos |
+| `04_Areas` | Distribución de áreas, límites de superficie y resúmenes de lote y finca |
+| `05_Datos_de_prueba` | Crea la finca, lote y sección para la Fase 5 |
+| `05_Etapas` | Crea y actualiza el catálogo con PUT y PATCH y rechaza nombres duplicados |
+| `06_Unidades` | Registra unidades, cambia su etapa y comprueba el historial y los límites de superficie |
 | `07_Reportes` | Verifica 5 ha sembradas en la sección y 3 ha asignadas a la etapa vigente |
+| `08_Revocacion` | Cierra la sesión de consulta y comprueba que el token revocado devuelve 401 |
 
-La colección crea datos propios en cada ejecución. Las credenciales de ejemplo corresponden a `UserSeeder`.
+La revocación se ejecuta al final para que los CRUD puedan usar el token de consulta en sus pruebas de permisos. Desde la carpeta de la colección, `bru run -r --env Local --delay 1100` deja 1100 ms entre solicitudes para respetar el límite de la API.
 
 Ejecuta `php artisan test` para la suite completa o `vendor/bin/phpunit tests/Feature/EtapasUnidadesApiTest.php` para las pruebas de RF-05 y RF-06. PHPUnit usa SQLite en memoria.
 
@@ -917,7 +922,11 @@ Ejecuta `php artisan test` para la suite completa o `vendor/bin/phpunit tests/Fe
 | Migraciones de la base local | 11 aplicadas, sin pendientes |
 | Instalación limpia de prueba | 11 migraciones y seeders completados en SQLite temporal |
 | Bruno CLI, autenticación y RF-01 a RF-04 | 83 de 83 solicitudes, 3 pruebas de script y 158 aserciones aprobadas. Incluye repetir el login de consulta tras revocar su token. |
-| Bruno CLI, RF-05 y RF-06 | 28 de 28 solicitudes, 9 pruebas de script y 34 aserciones aprobadas |
+| Bruno CLI, RF-05 y RF-06 | 30 de 30 solicitudes, 10 pruebas de script y 38 aserciones aprobadas |
 | PHPUnit | 118 pruebas y 501 aserciones aprobadas |
 
-Ambas colecciones se ejecutaron contra la base temporal en el puerto 8001 mediante una sustitución de `baseUrl`. Se usó caché en memoria para la corrida de integración y se verificaron los límites y las respuestas `429` en PHPUnit. El entorno Local conserva el puerto 8000 para uso habitual.
+Las ejecuciones de cierre usaron SQLite temporal en el puerto 8001 mediante una sustitución de `baseUrl`. La revisión posterior de `GET /api/user` y `PUT /api/etapas-productivas/{etapa}` se ejecutó con SQLite temporal en el puerto 8002. Se usó caché en memoria para la corrida de integración y se verificaron los límites y las respuestas `429` en PHPUnit. El entorno Local conserva el puerto 8000 para uso habitual.
+
+La colección unificada llama las 37 rutas de `routes/api.php` y cubre las 41 combinaciones explícitas de método y ruta. El conteo omite `HEAD`, que Laravel añade automáticamente a las rutas `GET`.
+
+La ejecución unificada en el puerto 8003, con una base temporal, el límite de Laravel activo y pausas de 1100 ms, aprobó 108 de 108 solicitudes, 13 de 13 pruebas de script y 187 de 187 aserciones.
