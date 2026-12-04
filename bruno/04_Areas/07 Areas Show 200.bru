@@ -1,0 +1,21 @@
+meta {
+  name: Areas Show 200
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/secciones/{{seccionRF04Id}}/areas
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.area_total_ha: eq 10
+  res.body.data.area_sin_preparar_ha: eq 1
+  res.body.data.area_preparada_ha: eq 2
+  res.body.data.area_sembrada_ha: eq 5
+  res.body.data.area_disponible_ha: eq 2
+  res.body.data.estado_utilizacion: eq en_produccion
+}

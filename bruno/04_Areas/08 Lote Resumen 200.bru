@@ -1,0 +1,22 @@
+meta {
+  name: Lote Resumen 200
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/lotes/{{loteRF04Id}}/resumen
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.cantidad_secciones: eq 1
+  res.body.data.secciones_en_produccion: eq 1
+  res.body.data.areas_ha.total_secciones: eq 10
+  res.body.data.areas_ha.sin_preparar: eq 1
+  res.body.data.areas_ha.preparada: eq 2
+  res.body.data.areas_ha.sembrada: eq 5
+  res.body.data.areas_ha.disponible: eq 2
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Areas Update 422 suma excedida
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/api/secciones/{{seccionRF04Id}}/areas
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "area_sembrada_ha": 15
+  }
+}
+
+assert {
+  res.status: eq 422
+}

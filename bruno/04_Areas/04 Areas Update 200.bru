@@ -1,0 +1,30 @@
+meta {
+  name: Areas Update 200
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/secciones/{{seccionRF04Id}}/areas
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "area_sin_preparar_ha": 1,
+    "area_preparada_ha": 2,
+    "area_sembrada_ha": 5,
+    "area_disponible_ha": 2
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.area_total_ha: eq 10
+  res.body.data.area_sin_preparar_ha: eq 1
+  res.body.data.area_preparada_ha: eq 2
+  res.body.data.area_sembrada_ha: eq 5
+  res.body.data.area_disponible_ha: eq 2
+  res.body.data.estado_utilizacion: eq en_produccion
+}

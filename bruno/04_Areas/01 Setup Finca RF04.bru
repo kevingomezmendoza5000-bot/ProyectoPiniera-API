@@ -1,0 +1,32 @@
+meta {
+  name: Setup Finca RF04
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/fincas
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "nombre": "Finca RF04 Bruno",
+    "codigo": "{{fincaRF04Codigo}}",
+    "ubicacion": "Pital, San Carlos",
+    "area_total_ha": 100
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  bru.setVar("fincaRF04Codigo", "FIN-RF04-" + Date.now());
+}
+
+script:post-response {
+  bru.setVar("fincaRF04Id", res.body.data.id);
+}

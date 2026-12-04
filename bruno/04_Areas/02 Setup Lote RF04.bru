@@ -1,0 +1,31 @@
+meta {
+  name: Setup Lote RF04
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/fincas/{{fincaRF04Id}}/lotes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "nombre": "Lote RF04 Bruno",
+    "codigo": "{{loteRF04Codigo}}",
+    "area_total_ha": 50
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  bru.setVar("loteRF04Codigo", "LOT-RF04-" + Date.now());
+}
+
+script:post-response {
+  bru.setVar("loteRF04Id", res.body.data.id);
+}
