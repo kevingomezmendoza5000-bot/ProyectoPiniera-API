@@ -1,0 +1,16 @@
+meta {
+  name: Lote Index 200
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/lotes
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+

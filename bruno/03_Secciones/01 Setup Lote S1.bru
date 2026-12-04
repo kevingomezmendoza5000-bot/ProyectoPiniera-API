@@ -1,0 +1,27 @@
+meta {
+  name: Setup Lote S1
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/fincas/{{fincaAId}}/lotes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"nombre":"Lote S1","codigo":"{{loteS1Codigo}}","area_total_ha":40}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  bru.setVar("loteS1Codigo", "S1-" + Date.now());
+}
+
+script:post-response {
+  bru.setVar("loteS1Id", res.body.data.id);
+}

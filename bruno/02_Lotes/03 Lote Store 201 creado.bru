@@ -1,0 +1,28 @@
+meta {
+  name: Lote Store 201 creado
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/fincas/{{fincaAId}}/lotes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"nombre":"Lote Bruno","codigo":"{{loteCodigo}}","area_total_ha":30}
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.estado: eq activo
+}
+
+script:pre-request {
+  bru.setVar("loteCodigo", "L-" + Date.now());
+}
+
+script:post-response {
+  bru.setVar("loteId", res.body.data.id);
+}

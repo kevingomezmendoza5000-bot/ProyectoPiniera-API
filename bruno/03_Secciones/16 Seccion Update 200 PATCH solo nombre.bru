@@ -1,0 +1,21 @@
+meta {
+  name: Seccion Update 200 PATCH solo nombre
+  type: http
+  seq: 16
+}
+
+patch {
+  url: {{baseUrl}}/api/secciones/{{seccionId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"nombre":"Seccion PATCH"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.nombre: eq Seccion PATCH
+}
+

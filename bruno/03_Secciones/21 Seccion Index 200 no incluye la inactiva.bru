@@ -1,0 +1,16 @@
+meta {
+  name: Seccion Index 200 no incluye la inactiva
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/api/secciones
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+

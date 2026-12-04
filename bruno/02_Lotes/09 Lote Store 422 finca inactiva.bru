@@ -1,0 +1,21 @@
+meta {
+  name: Lote Store 422 finca inactiva
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/fincas/{{fincaBId}}/lotes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"nombre":"X","codigo":"L-INACTIVA","area_total_ha":10}
+}
+
+assert {
+  res.status: eq 422
+  res.body.errors.finca_id: isDefined
+}
+

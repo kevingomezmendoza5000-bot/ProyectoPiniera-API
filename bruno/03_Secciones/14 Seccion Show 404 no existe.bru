@@ -1,0 +1,16 @@
+meta {
+  name: Seccion Show 404 no existe
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/secciones/99999
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}
+

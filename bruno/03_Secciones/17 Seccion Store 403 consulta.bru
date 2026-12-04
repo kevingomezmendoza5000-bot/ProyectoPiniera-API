@@ -1,0 +1,24 @@
+meta {
+  name: Seccion Store 403 consulta
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/api/secciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenConsulta}}
+}
+
+body:json {
+  {"lote_id":{{loteS1Id}},"nombre":"X","codigo":"S-403","area_total_ha":10}
+}
+
+assert {
+  res.status: eq 403
+}
+

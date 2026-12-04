@@ -1,0 +1,16 @@
+meta {
+  name: Lote Show 404 no existe
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/api/lotes/99999
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}
+

@@ -1,0 +1,21 @@
+meta {
+  name: Lote Update 200 PUT
+  type: http
+  seq: 13
+}
+
+put {
+  url: {{baseUrl}}/api/lotes/{{loteId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"nombre":"Lote Bruno PUT","codigo":"{{loteCodigo}}","area_total_ha":35}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.nombre: eq Lote Bruno PUT
+}
+

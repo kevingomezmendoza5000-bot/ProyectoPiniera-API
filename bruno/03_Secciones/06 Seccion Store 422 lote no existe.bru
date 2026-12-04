@@ -1,0 +1,21 @@
+meta {
+  name: Seccion Store 422 lote no existe
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/secciones
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"lote_id":99999,"nombre":"X","codigo":"S-X","area_total_ha":10}
+}
+
+assert {
+  res.status: eq 422
+  res.body.errors.lote_id: isDefined
+}
+

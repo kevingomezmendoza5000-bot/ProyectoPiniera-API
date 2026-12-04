@@ -1,0 +1,21 @@
+meta {
+  name: Seccion Store 422 lote inactivo
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/secciones
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"lote_id":{{loteId}},"nombre":"X","codigo":"S-INACTIVO","area_total_ha":10}
+}
+
+assert {
+  res.status: eq 422
+  res.body.errors.lote_id: isDefined
+}
+

@@ -1,0 +1,21 @@
+meta {
+  name: Seccion Update 200 PUT
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{baseUrl}}/api/secciones/{{seccionId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"nombre":"Seccion PUT","codigo":"{{seccionCodigo}}","area_total_ha":12}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.nombre: eq Seccion PUT
+}
+

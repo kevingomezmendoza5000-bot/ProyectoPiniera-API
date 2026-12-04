@@ -1,0 +1,16 @@
+meta {
+  name: Seccion Destroy 200 eliminacion logica
+  type: http
+  seq: 19
+}
+
+delete {
+  url: {{baseUrl}}/api/secciones/{{seccionId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+

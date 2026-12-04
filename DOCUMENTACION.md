@@ -14,7 +14,7 @@ Finca -> Lote -> Sección -> Unidad productiva -> Etapa productiva (con historia
 | Modelo de datos (migraciones, modelos, seeders, diagrama ER) | Hecho |
 | RF-01 Gestión de fincas | Hecho |
 | Seguridad (tokens, roles, límite de solicitudes) | Hecho (Fase 2) |
-| RF-02 Lotes y RF-03 Secciones | Pendiente |
+| RF-02 Lotes y RF-03 Secciones | Hecho (Fase 3) |
 | RF-04 Áreas | Pendiente |
 | RF-05 Etapas productivas y RF-06 Reportes | Pendiente |
 
@@ -196,9 +196,6 @@ cuyo estado de utilización no es `inactiva`.
 
 | Método | Endpoint | Módulo |
 |---|---|---|
-| POST | `/api/fincas/{id}/lotes` | RF-02 |
-| GET | `/api/lotes/{id}/secciones` | RF-02 |
-| POST | `/api/secciones` | RF-03 |
 | PATCH | `/api/secciones/{id}/areas` | RF-04 |
 | GET | `/api/secciones/{id}/areas` | RF-04 |
 | POST | `/api/etapas-productivas` | RF-05 |
@@ -249,6 +246,15 @@ cuyo estado de utilización no es `inactiva`.
   CRUD de fincas, la eliminación lógica, los lotes y el resumen. Resultado:
   20 aprobadas.
 
+
+### Pruebas de la Fase 3
+
+- **Pruebas automaticas (`tests/Feature/LoteSeccionApiTest.php`).** 24 pruebas sobre el CRUD de lotes y secciones, unicidad de codigos, eliminacion logica, filtros y permisos por rol.
+- **Pruebas de seguridad (`tests/Feature/LoteSeccionSeguridadTest.php`).** 5 pruebas: rutas sin token (401), consulta sin permisos de escritura (403), cambio de estado de lote solo para admin, campos protegidos de la seccion y filtro `disponible`.
+- **Bruno (`bruno/02_Lotes/` y `bruno/03_Secciones/`).** 20 y 21 solicitudes, con aserciones de codigo HTTP y cuerpo.
+- **Resultado general:** `php artisan test` con 64 pruebas aprobadas (285 aserciones).
+
+Orden recomendado en Bruno: `migrate:fresh --seed`, `00_Auth`, un `05 Login Consulta` suelto, `01_Fincas`, `02_Lotes` y `03_Secciones`. El Logout de `00_Auth` revoca el token de consulta y el login permite 5 intentos por minuto.
 
 ## 8. Seguridad de la API (Fase 2)
 
@@ -446,3 +452,108 @@ La revocación se comprueba con el token del usuario consulta.
 
 Al repetir las pruebas de autenticación debe respetarse el límite
 de cinco solicitudes de login por minuto.
+
+## 9. Fase 3: lotes y secciones (RF-02 y RF-03)
+
+### 9.1 Endpoints
+
+| Metodo | Endpoint | Descripcion |
+|---|---|---|
+| POST | `/api/fincas/{id}/lotes` | Registra un lote en una finca |
+| GET | `/api/lotes` | Lista lotes. Por defecto solo activos |
+| GET | `/api/lotes/{id}` | Consulta un lote (tambien si esta inactivo) |
+| PUT | `/api/lotes/{id}` | Actualiza un lote |
+| PATCH | `/api/lotes/{id}` | Actualiza parcialmente un lote |
+| DELETE | `/api/lotes/{id}` | Eliminacion logica: el lote pasa a `inactivo` |
+| GET | `/api/lotes/{id}/secciones` | Secciones del lote. Por defecto sin las inactivas |
+| GET | `/api/secciones` | Lista secciones, con filtros |
+| POST | `/api/secciones` | Registra una seccion |
+| GET | `/api/secciones/{id}` | Consulta una seccion (tambien si esta inactiva) |
+| PUT | `/api/secciones/{id}` | Actualiza una seccion |
+| PATCH | `/api/secciones/{id}` | Actualiza parcialmente una seccion |
+| DELETE | `/api/secciones/{id}` | Eliminacion logica: `estado_utilizacion` pasa a `inactiva` |
+
+Son 13 endpoints contando PUT y PATCH por separado (11 rutas nuevas).
+
+### 9.2 Roles
+
+| Accion | admin | operador | consulta |
+|---|---|---|---|
+| GET | Si | Si | Si |
+| POST, PUT, PATCH | Si | Si | 403 |
+| DELETE | Si | 403 | 403 |
+
+Regla adicional: solo el admin puede cambiar el campo `estado` de un lote por PUT o PATCH. Si lo intenta un operador, responde 403.
+
+### 9.3 Lotes
+
+`POST /api/fincas/{id}/lotes`
+
+```json
+{ "nombre": "Lote Norte", "codigo": "L-05", "area_total_ha": 30 }
+```
+
+Reglas:
+
+- `nombre`: obligatorio, texto, maximo 255.
+- `codigo`: obligatorio, maximo 50, unico dentro de su finca. El mismo codigo en otra finca se acepta.
+- `area_total_ha`: numerico, mayor que 0.
+- `estado`: opcional, `activo` o `inactivo`. Por defecto `activo`.
+- La finca debe existir (404) y estar activa (422 si esta inactiva).
+
+`GET /api/lotes` acepta `?estado=activo|inactivo|todos`. Otro valor responde 422.
+
+### 9.4 Secciones
+
+`POST /api/secciones`
+
+```json
+{ "lote_id": 1, "nombre": "Seccion A", "codigo": "S-05", "area_total_ha": 10 }
+```
+
+Reglas:
+
+- `lote_id`: debe existir y estar activo (422 en caso contrario).
+- `codigo`: unico dentro de su lote. El mismo codigo en otro lote se acepta.
+- `area_total_ha`: numerico, mayor que 0.
+- `fecha_registro`: opcional, por defecto hoy.
+- Al crearla, las cuatro areas quedan en 0 y `estado_utilizacion` en `sin_utilizar`.
+
+PUT y PATCH actualizan `nombre`, `codigo`, `area_total_ha` y `fecha_registro`. No cambian `lote_id`, las areas ni `estado_utilizacion`: esos campos se descartan en silencio y la API responde 200. El `area_total_ha` no puede bajar de la suma de las cuatro areas clasificadas (422, comparando con redondeo a 2 decimales).
+
+### 9.5 Filtros de GET /api/secciones
+
+| Parametro | Valores | Efecto |
+|---|---|---|
+| `condicion` | `en_produccion` | Area sembrada mayor que 0 |
+| `condicion` | `preparada` | Area preparada mayor que 0 |
+| `condicion` | `sin_preparar` | Area sin preparar mayor que 0 |
+| `condicion` | `disponible` | Area disponible mayor que 0 |
+| `condicion` | `sin_utilizar` | `estado_utilizacion` igual a `sin_utilizar` |
+| `lote_id` | numero | Solo las secciones de ese lote |
+| `estado` | `activa`, `inactiva`, `todas` | Por defecto `activa` (oculta las inactivas) |
+
+Un valor no permitido en `condicion` o `estado` responde 422. Los filtros se pueden combinar.
+
+### 9.6 Codigos HTTP
+
+| Codigo | Cuando |
+|---|---|
+| 200 | Consulta, actualizacion y eliminacion logica correctas |
+| 201 | Lote o seccion creados |
+| 401 | Sin token o token invalido |
+| 403 | Rol sin permiso (incluye operador cambiando `estado` de un lote) |
+| 404 | Lote, seccion o finca inexistente |
+| 422 | Datos invalidos, codigo repetido, finca o lote inactivo, area total menor a lo clasificado, filtro invalido |
+
+### 9.7 Decisiones
+
+1. Eliminacion logica sin cascada: desactivar un lote no toca sus secciones. El resumen de finca ya ignora los lotes inactivos.
+2. Codigo unico por padre: lote dentro de su finca, seccion dentro de su lote.
+3. No se crean lotes en fincas inactivas ni secciones en lotes inactivos.
+4. Las areas de una seccion no se editan en esta fase. Su actualizacion y el recalculo de `estado_utilizacion` corresponden a la Fase 4 (RF-04).
+5. Los listados ocultan lo inactivo por defecto y se puede ver con el filtro de estado.
+
+### 9.8 Duda abierta
+
+Una seccion inactiva no se puede reactivar con los endpoints actuales. Queda pendiente decidir con el equipo si hace falta. Ademas, en la Fase 4, actualizar las areas no debe reactivar una seccion inactiva al recalcular `estado_utilizacion`.

@@ -1,0 +1,20 @@
+meta {
+  name: Lote Store 201 mismo codigo en otra finca
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/fincas/{{fincaBId}}/lotes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"nombre":"Lote Bruno B","codigo":"{{loteCodigo}}","area_total_ha":30}
+}
+
+assert {
+  res.status: eq 201
+}
+

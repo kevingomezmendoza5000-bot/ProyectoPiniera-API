@@ -1,0 +1,20 @@
+meta {
+  name: Lote Destroy 403 operador
+  type: http
+  seq: 17
+}
+
+delete {
+  url: {{baseUrl}}/api/lotes/{{loteId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOperador}}
+}
+
+assert {
+  res.status: eq 403
+}
+

@@ -1,0 +1,20 @@
+meta {
+  name: Seccion Store 201 mismo codigo en otro lote
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/secciones
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"lote_id":{{loteS2Id}},"nombre":"Seccion Bruno B","codigo":"{{seccionCodigo}}","area_total_ha":10}
+}
+
+assert {
+  res.status: eq 201
+}
+

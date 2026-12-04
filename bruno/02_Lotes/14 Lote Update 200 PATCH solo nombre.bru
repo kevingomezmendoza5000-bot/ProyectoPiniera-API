@@ -1,0 +1,21 @@
+meta {
+  name: Lote Update 200 PATCH solo nombre
+  type: http
+  seq: 14
+}
+
+patch {
+  url: {{baseUrl}}/api/lotes/{{loteId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"nombre":"Lote Bruno PATCH"}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.nombre: eq Lote Bruno PATCH
+}
+

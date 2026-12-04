@@ -1,0 +1,16 @@
+meta {
+  name: Seccion Index 200 condicion en_produccion
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/secciones?condicion=en_produccion
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+

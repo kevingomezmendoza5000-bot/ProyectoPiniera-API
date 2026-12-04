@@ -1,0 +1,16 @@
+meta {
+  name: Lote Show 200
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/lotes/{{loteId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+

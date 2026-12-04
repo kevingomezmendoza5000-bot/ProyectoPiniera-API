@@ -1,0 +1,21 @@
+meta {
+  name: Lote Store 422 codigo repetido en la misma finca
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/fincas/{{fincaAId}}/lotes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"nombre":"Repetido","codigo":"{{loteCodigo}}","area_total_ha":10}
+}
+
+assert {
+  res.status: eq 422
+  res.body.errors.codigo: isDefined
+}
+

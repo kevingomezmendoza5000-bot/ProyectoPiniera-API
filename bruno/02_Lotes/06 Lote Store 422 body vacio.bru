@@ -1,0 +1,20 @@
+meta {
+  name: Lote Store 422 body vacio
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/fincas/{{fincaAId}}/lotes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 422
+}
+

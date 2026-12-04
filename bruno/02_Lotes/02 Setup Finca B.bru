@@ -1,0 +1,27 @@
+meta {
+  name: Setup Finca B
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/fincas
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"nombre":"Finca Lotes B","codigo":"{{fincaBCodigo}}","ubicacion":"San Carlos","area_total_ha":100}
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  bru.setVar("fincaBCodigo", "FB-" + Date.now());
+}
+
+script:post-response {
+  bru.setVar("fincaBId", res.body.data.id);
+}

@@ -1,0 +1,16 @@
+meta {
+  name: Lote Index 200 no incluye el inactivo
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/api/lotes
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+

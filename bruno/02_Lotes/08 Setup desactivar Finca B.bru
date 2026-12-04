@@ -1,0 +1,16 @@
+meta {
+  name: Setup desactivar Finca B
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/api/fincas/{{fincaBId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+

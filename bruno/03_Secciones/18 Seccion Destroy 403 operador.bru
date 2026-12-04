@@ -1,0 +1,20 @@
+meta {
+  name: Seccion Destroy 403 operador
+  type: http
+  seq: 18
+}
+
+delete {
+  url: {{baseUrl}}/api/secciones/{{seccionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenOperador}}
+}
+
+assert {
+  res.status: eq 403
+}
+

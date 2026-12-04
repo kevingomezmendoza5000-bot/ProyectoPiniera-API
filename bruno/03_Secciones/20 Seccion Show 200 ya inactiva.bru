@@ -1,0 +1,17 @@
+meta {
+  name: Seccion Show 200 ya inactiva
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/api/secciones/{{seccionId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.estado_utilizacion: eq inactiva
+}
+

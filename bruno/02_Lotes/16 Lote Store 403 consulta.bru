@@ -1,0 +1,24 @@
+meta {
+  name: Lote Store 403 consulta
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/api/fincas/{{fincaAId}}/lotes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenConsulta}}
+}
+
+body:json {
+  {"nombre":"X","codigo":"L-403","area_total_ha":10}
+}
+
+assert {
+  res.status: eq 403
+}
+

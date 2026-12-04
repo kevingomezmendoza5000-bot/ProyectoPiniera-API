@@ -1,0 +1,20 @@
+meta {
+  name: Lote Store 404 finca no existe
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/fincas/99999/lotes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"nombre":"X","codigo":"L-404","area_total_ha":10}
+}
+
+assert {
+  res.status: eq 404
+}
+

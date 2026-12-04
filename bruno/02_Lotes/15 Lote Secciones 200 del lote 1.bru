@@ -1,0 +1,16 @@
+meta {
+  name: Lote Secciones 200 del lote 1
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/lotes/1/secciones
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+

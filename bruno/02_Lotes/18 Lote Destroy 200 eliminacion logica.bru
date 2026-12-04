@@ -1,0 +1,16 @@
+meta {
+  name: Lote Destroy 200 eliminacion logica
+  type: http
+  seq: 18
+}
+
+delete {
+  url: {{baseUrl}}/api/lotes/{{loteId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+

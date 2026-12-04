@@ -1,0 +1,21 @@
+meta {
+  name: Seccion Store 422 codigo repetido en el mismo lote
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/secciones
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"lote_id":{{loteS1Id}},"nombre":"Repetida","codigo":"{{seccionCodigo}}","area_total_ha":10}
+}
+
+assert {
+  res.status: eq 422
+  res.body.errors.codigo: isDefined
+}
+

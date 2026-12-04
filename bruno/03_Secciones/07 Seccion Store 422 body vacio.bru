@@ -1,0 +1,20 @@
+meta {
+  name: Seccion Store 422 body vacio
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/secciones
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 422
+}
+

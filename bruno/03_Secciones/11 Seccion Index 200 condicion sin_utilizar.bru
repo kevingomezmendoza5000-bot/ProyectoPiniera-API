@@ -1,0 +1,16 @@
+meta {
+  name: Seccion Index 200 condicion sin_utilizar
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/secciones?condicion=sin_utilizar
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
