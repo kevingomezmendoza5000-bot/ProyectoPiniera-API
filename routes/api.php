@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\FincaController;
+use App\Http\Controllers\Api\LoteController;
+use App\Http\Controllers\Api\SeccionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -27,15 +29,33 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::apiResource('fincas', FincaController::class)
         ->only(['index', 'show']);
 
+    // RF-02: Lotes - Consultas
+    Route::get('lotes', [LoteController::class, 'index']);
+    Route::get('lotes/{lote}', [LoteController::class, 'show']);
+    Route::get('lotes/{lote}/secciones', [LoteController::class, 'secciones']);
+
+    // RF-03: Secciones - Consultas
+    Route::get('secciones', [SeccionController::class, 'index']);
+    Route::get('secciones/{seccion}', [SeccionController::class, 'show']);
+
     // Registrar y actualizar: admin y operador
     Route::middleware('rol:admin,operador')->group(function () {
         Route::apiResource('fincas', FincaController::class)
             ->only(['store', 'update']);
+
+        Route::post('fincas/{finca}/lotes', [LoteController::class, 'store']);
+        Route::match(['put', 'patch'], 'lotes/{lote}', [LoteController::class, 'update']);
+
+        Route::post('secciones', [SeccionController::class, 'store']);
+        Route::match(['put', 'patch'], 'secciones/{seccion}', [SeccionController::class, 'update']);
     });
 
     // Eliminar: únicamente admin
     Route::middleware('rol:admin')->group(function () {
         Route::apiResource('fincas', FincaController::class)
             ->only(['destroy']);
+
+        Route::delete('lotes/{lote}', [LoteController::class, 'destroy']);
+        Route::delete('secciones/{seccion}', [SeccionController::class, 'destroy']);
     });
 });
