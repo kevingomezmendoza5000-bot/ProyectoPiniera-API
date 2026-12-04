@@ -38,6 +38,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('secciones', [SeccionController::class, 'index']);
     Route::get('secciones/{seccion}', [SeccionController::class, 'show']);
 
+    // RF-04: Gestión de áreas - Consultas
+    Route::get('secciones/{seccion}/areas', [SeccionController::class, 'areas']);
+
     // Registrar y actualizar: admin y operador
     Route::middleware('rol:admin,operador')->group(function () {
         Route::apiResource('fincas', FincaController::class)
@@ -48,6 +51,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
         Route::post('secciones', [SeccionController::class, 'store']);
         Route::match(['put', 'patch'], 'secciones/{seccion}', [SeccionController::class, 'update']);
+
+        // RF-04: Actualización de áreas
+        Route::patch('secciones/{seccion}/areas', [SeccionController::class, 'actualizarAreas']);
     });
 
     // Eliminar: únicamente admin
